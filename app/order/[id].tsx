@@ -1,0 +1,287 @@
+"use client"
+
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from "react-native"
+import { useLocalSearchParams, router } from "expo-router"
+import { Ionicons } from "@expo/vector-icons"
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
+import { fetchOrderById } from "@/store/slices/ordersSlice"
+import { useEffect } from "react"
+
+const STATUS_STEPS = [
+  { key: "pending", label: "Order Placed", icon: "checkmark-circle" },
+  { key: "processing", label: "Processing", icon: "time" },
+  { key: "shipped", label: "Shipped", icon: "airplane" },
+  { key: "delivered", label: "Delivered", icon: "checkmark-done-circle" },
+]
+
+export default function OrderTrackingScreen() {
+  const { id } = useLocalSearchParams()
+  const dispatch = useAppDispatch()
+  const order = useAppSelector((s) => s.orders.selectedOrder)
+  const loading = useAppSelector((s) => s.orders.loading)
+  const orderId = typeof id === 'string' ? parseInt(id, 10) : Number(id)
+
+  useEffect(() => {
+    if (orderId) {
+      dispatch(fetchOrderById(orderId)).catch((err) => console.warn('[OrderDetails] fetchOrderById error', err))
+    }
+  }, [dispatch, orderId])
+
+  if (loading) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorText}>Loading order...</Text>
+      </View>
+    )
+  }
+
+  if (!order) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorText}>Order not found</Text>
+      </View>
+    )
+  }
+
+  const currentStepIndex = STATUS_STEPS.findIndex((step) => step.key === order.status)
+
+  return (
+    <ScrollView style={styles.container}>
+      <View style={styles.content}>
+        {/* Order Header */}
+        <View style={styles.header}>
+          <Text style={styles.orderId}>Order #{order.id}</Text>
+          <Text style={styles.orderDate}>{new Date(order.created_at).toLocaleDateString()}</Text>
+        </View>
+
+        {/* Tracking Progress */}
+        <View style={styles.trackingContainer}>
+          {STATUS_STEPS.map((step, index) => {
+            const isCompleted = index <= currentStepIndex
+            const isCurrent = index === currentStepIndex
+
+            return (
+              <View key={step.key} style={styles.stepContainer}>
+                <View style={styles.stepLeft}>
+                  <View style={[styles.stepIcon, isCompleted && styles.stepIconActive]}>
+                    <Ionicons name={step.icon as any} size={24} color={isCompleted ? "#fff" : "#ccc"} />
+                  </View>
+                  {index < STATUS_STEPS.length - 1 && (
+                    <View style={[styles.stepLine, isCompleted && styles.stepLineActive]} />
+                  )}
+                </View>
+
+                <View style={styles.stepRight}>
+                  <Text style={[styles.stepLabel, isCurrent && styles.stepLabelActive]}>{step.label}</Text>
+                  {isCurrent && <Text style={styles.stepStatus}>Current Status</Text>}
+                </View>
+              </View>
+            )
+          })}
+        </View>
+
+        {/* Order Details */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Order Details</Text>
+
+          {order.items.map((item) => (
+            <View key={item.id} style={styles.orderItem}>
+              <Text style={styles.itemName}>{item.product_name || `Product ${item.product}`}</Text>
+              <View style={styles.itemDetails}>
+                <Text style={styles.itemQuantity}>Qty: {item.quantity}</Text>
+                <Text style={styles.itemPrice}>K{(Number(item.price) * item.quantity).toFixed(2)}</Text>
+              </View>
+            </View>
+          ))}
+
+          <View style={styles.divider} />
+
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>Total</Text>
+            <Text style={styles.totalValue}>K{order.total_price.toFixed(2)}</Text>
+          </View>
+        </View>
+
+        {/* Delivery Information */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Delivery Information</Text>
+          <View style={styles.infoRow}>
+            <Ionicons name="location-outline" size={20} color="#666" />
+            <Text style={styles.infoText}>{order.shipping_address}</Text>
+          </View>
+          <View style={styles.infoRow}>
+            <Ionicons name="card-outline" size={20} color="#666" />
+            <Text style={styles.infoText}>{order.payment_method}</Text>
+          </View>
+        </View>
+
+        {/* Actions */}
+        <TouchableOpacity style={styles.button} onPress={() => router.push("/(tabs)")}>
+          <Text style={styles.buttonText}>Continue Shopping</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#f8f8f8",
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  errorText: {
+    fontSize: 16,
+    color: "#666",
+  },
+  content: {
+    padding: 16,
+  },
+  header: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  orderId: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+    marginBottom: 4,
+  },
+  orderDate: {
+    fontSize: 14,
+    color: "#666",
+  },
+  trackingContainer: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  stepContainer: {
+    flexDirection: "row",
+    marginBottom: 8,
+  },
+  stepLeft: {
+    alignItems: "center",
+    marginRight: 16,
+  },
+  stepIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#f5f5f5",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  stepIconActive: {
+    backgroundColor: "#000",
+  },
+  stepLine: {
+    width: 2,
+    flex: 1,
+    backgroundColor: "#f5f5f5",
+    marginVertical: 4,
+  },
+  stepLineActive: {
+    backgroundColor: "#000",
+  },
+  stepRight: {
+    flex: 1,
+    paddingTop: 12,
+  },
+  stepLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#666",
+  },
+  stepLabelActive: {
+    color: "#000",
+    fontSize: 16,
+  },
+  stepStatus: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 2,
+  },
+  section: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#000",
+    marginBottom: 16,
+  },
+  orderItem: {
+    marginBottom: 12,
+  },
+  itemName: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#000",
+    marginBottom: 4,
+  },
+  itemDetails: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  itemQuantity: {
+    fontSize: 12,
+    color: "#666",
+  },
+  itemPrice: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#000",
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#eee",
+    marginVertical: 12,
+  },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  totalLabel: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#000",
+  },
+  totalValue: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 12,
+  },
+  infoText: {
+    fontSize: 14,
+    color: "#666",
+    flex: 1,
+  },
+  button: {
+    backgroundColor: "#000",
+    padding: 16,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  buttonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+})

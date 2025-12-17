@@ -1,0 +1,319 @@
+"use client"
+
+import { SharedHeader } from "@/components/shared-header"
+import { useAuth } from "@/contexts/auth-context"
+import { useOrders } from "@/contexts/orders-context"
+import { useWishlist } from "@/contexts/wishlist-context"
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
+import { logout as reduxLogout } from "@/store/slices/authSlice"
+import { Ionicons } from "@expo/vector-icons"
+import { router } from "expo-router"
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+
+export default function ProfileScreen() {
+  const { user: ctxUser, logout: ctxLogout } = useAuth()
+  const reduxUser = useAppSelector((s) => s.auth.user)
+  const dispatch = useAppDispatch()
+  const { orders } = useOrders()
+  const { items: wishlistItems } = useWishlist()
+  
+  // Use Redux user if available, otherwise fall back to context user
+  const user = reduxUser ? {
+    firstName: reduxUser.first_name,
+    lastName: reduxUser.last_name,
+    email: reduxUser.email,
+  } : ctxUser
+  
+  const handleLogout = async () => {
+    if (reduxUser) {
+      // If logged in via Redux, dispatch Redux logout
+      await dispatch(reduxLogout()).unwrap()
+    } else {
+      // Otherwise use context logout
+      await ctxLogout()
+    }
+  }
+
+  if (!user) {
+    return (
+      <View style={styles.loginContainer}>
+        <Ionicons name="person-circle-outline" size={80} color="#ccc" />
+        <Text style={styles.loginTitle}>Login to your account</Text>
+        <Text style={styles.loginSubtitle}>Access your orders, wishlist, and more</Text>
+        <TouchableOpacity style={styles.loginButton} onPress={() => router.push("/(auth)/login")}>
+          <Text style={styles.loginButtonText}>Login</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.registerButton} onPress={() => router.push("/(auth)/register")}>
+          <Text style={styles.registerButtonText}>Create Account</Text>
+        </TouchableOpacity>
+      </View>
+    )
+  }
+
+  const confirmLogout = () => {
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: async () => {
+          await handleLogout()
+          router.replace("/(tabs)/profile")
+        },
+      },
+    ])
+  }
+
+  return (
+    <>
+      <SharedHeader title="My Profile" showSearch={false} />
+      <ScrollView style={styles.container}>
+        {/* Profile Header */}
+        <View style={styles.header}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {user?.firstName?.[0]}
+              {user?.lastName?.[0]}
+            </Text>
+          </View>
+          <Text style={styles.name}>
+            {user?.firstName} {user?.lastName}
+          </Text>
+          <Text style={styles.email}>{user?.email}</Text>
+        </View>
+
+        {/* Stats */}
+        <View style={styles.statsContainer}>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{orders.length}</Text>
+            <Text style={styles.statLabel}>Orders</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{wishlistItems.length}</Text>
+            <Text style={styles.statLabel}>Wishlist</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>0</Text>
+            <Text style={styles.statLabel}>Reviews</Text>
+          </View>
+        </View>
+
+        {/* Menu Items */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>My Account</Text>
+
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/orders")}>
+            <View style={styles.menuLeft}>
+              <Ionicons name="receipt-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>My Orders</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/(tabs)/wishlist")}>
+            <View style={styles.menuLeft}>
+              <Ionicons name="heart-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>Wishlist</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.menuItem}>
+            <View style={styles.menuLeft}>
+              <Ionicons name="location-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>Saved Addresses</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.menuItem}>
+            <View style={styles.menuLeft}>
+              <Ionicons name="card-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>Payment Methods</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Support</Text>
+
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/support")}>
+            <View style={styles.menuLeft}>
+              <Ionicons name="help-circle-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>Help Center</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/about")}>
+            <View style={styles.menuLeft}>
+              <Ionicons name="information-circle-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>About</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.section}>
+          <TouchableOpacity style={styles.logoutButton} onPress={confirmLogout}>
+            <Ionicons name="log-out-outline" size={24} color="#ff0000" />
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#f8f8f8",
+  },
+  loginContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+    backgroundColor: "#f8f8f8",
+  },
+  loginTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#000",
+    marginTop: 16,
+  },
+  loginSubtitle: {
+    fontSize: 14,
+    color: "#666",
+    marginTop: 8,
+    marginBottom: 24,
+    textAlign: "center",
+  },
+  loginButton: {
+    backgroundColor: "#000",
+    paddingHorizontal: 48,
+    paddingVertical: 14,
+    borderRadius: 8,
+    width: "100%",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  loginButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  registerButton: {
+    backgroundColor: "#fff",
+    paddingHorizontal: 48,
+    paddingVertical: 14,
+    borderRadius: 8,
+    width: "100%",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#000",
+  },
+  registerButtonText: {
+    color: "#000",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  header: {
+    backgroundColor: "#fff",
+    padding: 24,
+    alignItems: "center",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "#000",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  avatarText: {
+    fontSize: 32,
+    fontWeight: "bold",
+    color: "#fff",
+  },
+  name: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#000",
+    marginBottom: 4,
+  },
+  email: {
+    fontSize: 14,
+    color: "#666",
+  },
+  statsContainer: {
+    flexDirection: "row",
+    backgroundColor: "#fff",
+    padding: 16,
+    gap: 12,
+    marginTop: 8,
+  },
+  statCard: {
+    flex: 1,
+    alignItems: "center",
+    padding: 16,
+    backgroundColor: "#f8f8f8",
+    borderRadius: 12,
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "#000",
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: "#666",
+  },
+  section: {
+    backgroundColor: "#fff",
+    marginTop: 8,
+    padding: 16,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#666",
+    marginBottom: 12,
+    textTransform: "uppercase",
+  },
+  menuItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
+  },
+  menuLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+  },
+  menuText: {
+    fontSize: 16,
+    color: "#000",
+  },
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 16,
+  },
+  logoutText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#ff0000",
+  },
+})

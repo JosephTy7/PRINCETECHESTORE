@@ -1,112 +1,413 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+"use client"
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { ProductCard } from "@/components/product-card"
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
+import { fetchProducts } from "@/store/slices/productsSlice"
+import { Ionicons } from "@expo/vector-icons"
+import { router, useLocalSearchParams } from "expo-router"
+import { useEffect, useMemo, useState } from "react"
+import { Animated, Dimensions, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
-export default function TabTwoScreen() {
+const { width } = Dimensions.get("window")
+const COLUMN_WIDTH = (width - 48) / 3
+
+const SUGGESTED_COMPONENTS = [
+  { id: "ram", name: "RAM", icon: "chip" },
+  { id: "storage", name: "Storage", icon: "disc" },
+  { id: "video-card", name: "Video Card", icon: "flash" },
+  { id: "processor", name: "Processor", icon: "cog" },
+]
+
+const SUGGESTED_ACCESSORIES = [
+  { id: "acc-mouse", name: "Mouse", icon: "finger-print" },
+  { id: "acc-keyboard", name: "Keyboard", icon: "pencil" },
+  { id: "acc-headset", name: "Headset", icon: "headset" },
+  { id: "acc-cooling", name: "Cooling Paste", icon: "thermometer" },
+]
+
+const SUGGESTED_BRANDS = [
+  { id: "hp", name: "HP", icon: "square" },
+  { id: "lenovo", name: "Lenovo", icon: "square" },
+  { id: "mac", name: "Mac", icon: "square" },
+  { id: "dell", name: "Dell", icon: "square" },
+  { id: "asus", name: "ASUS", icon: "square" },
+  { id: "acer", name: "Acer", icon: "square" },
+]
+
+export default function ProductsScreen() {
+  const { category } = useLocalSearchParams<{ category: string }>()
+  const [searchQuery, setSearchQuery] = useState("")
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const dispatch = useAppDispatch()
+  const products = useAppSelector((s) => s.products.products)
+  const cart = useAppSelector((s) => s.cart.cart)
+  const totalItems = cart?.items?.reduce((sum, it) => sum + (it.quantity || 0), 0) ?? 0
+
+  useEffect(() => {
+    dispatch(fetchProducts({ page: 1 }))
+  }, [dispatch])
+
+  const filteredProducts = useMemo(() => {
+    return (products || []).filter((product) => {
+      const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase())
+      const matchesCategory = !category || product.category === category
+      return matchesSearch && matchesCategory
+    })
+  }, [products, searchQuery, category])
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
-  );
+    <View style={styles.container}>
+      {/* Header with Back, Search and Cart */}
+      {/* <SharedHeader showSearch={true} searchValue={searchQuery} onSearchChange={setSearchQuery} /> */}
+
+      {/* <TouchableOpacity style={styles.sidebarMenuButton} onPress={() => setSidebarOpen(!sidebarOpen)}>
+        <Ionicons name="menu" size={24} color="#000" />
+      </TouchableOpacity> */}
+
+      <ScrollView
+        style={styles.suggestionsContainer}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.suggestionsContent}
+      >
+        <Text style={styles.suggestionsTitle}>Components:</Text>
+        {SUGGESTED_COMPONENTS.map((item) => (
+          <TouchableOpacity key={item.id} style={styles.suggestionTag} onPress={() => setSearchQuery(item.name)}>
+            <Ionicons name={item.icon as any} size={16} color="#000" />
+            <Text style={styles.suggestionText}>{item.name}</Text>
+          </TouchableOpacity>
+        ))}
+
+        <Text style={[styles.suggestionsTitle, { marginLeft: 16 }]}>Accessories:</Text>
+        {SUGGESTED_ACCESSORIES.map((item) => (
+          <TouchableOpacity key={item.id} style={styles.suggestionTag} onPress={() => setSearchQuery(item.name)}>
+            <Ionicons name={item.icon as any} size={16} color="#000" />
+            <Text style={styles.suggestionText}>{item.name}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      <ScrollView
+        style={styles.brandsContainer}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.brandsContent}
+      >
+        <Text style={styles.brandsTitle}>Popular Brands:</Text>
+        {SUGGESTED_BRANDS.map((brand) => (
+          <TouchableOpacity key={brand.id} style={styles.brandTag} onPress={() => setSearchQuery(brand.name)}>
+            <Text style={styles.brandText}>{brand.name}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {sidebarOpen && <View style={styles.sidebarOverlay} onTouchEnd={() => setSidebarOpen(false)} />}
+
+      <Animated.View style={[styles.sidebar, { display: sidebarOpen ? "flex" : "none" }]}>
+        <View style={styles.sidebarHeader}>
+          <Text style={styles.sidebarTitle}>Menu</Text>
+          <TouchableOpacity onPress={() => setSidebarOpen(false)}>
+            <Ionicons name="close" size={24} color="#000" />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.sidebarContent}>
+          <TouchableOpacity
+            style={styles.sidebarItem}
+            onPress={() => {
+              router.push("/")
+              setSidebarOpen(false)
+            }}
+          >
+            <Ionicons name="home" size={20} color="#333" />
+            <Text style={styles.sidebarItemText}>Home</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+            <Ionicons name="filter" size={20} color="#333" />
+            <Text style={styles.sidebarItemText}>Filter by Price</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+            <Ionicons name="star" size={20} color="#333" />
+            <Text style={styles.sidebarItemText}>Top Rated</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+            <Ionicons name="flame" size={20} color="#333" />
+            <Text style={styles.sidebarItemText}>Best Sellers</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.sidebarItem}
+            onPress={() => {
+              router.push("/cart")
+              setSidebarOpen(false)
+            }}
+          >
+            <Ionicons name="cart" size={20} color="#333" />
+            <Text style={styles.sidebarItemText}>My Cart</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+            <Ionicons name="heart" size={20} color="#333" />
+            <Text style={styles.sidebarItemText}>Wishlist</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </Animated.View>
+
+      <FlatList
+        data={filteredProducts}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={3}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={styles.headerContent}>
+            <Text style={styles.title}>{category || "All Products"}</Text>
+            <Text style={styles.resultCount}>{filteredProducts.length} products</Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="search" size={48} color="#ccc" />
+            <Text style={styles.emptyText}>No products found</Text>
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={styles.productWrapper}>
+            <ProductCard product={item} />
+          </View>
+        )}
+      />
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  container: {
+    flex: 1,
+    backgroundColor: "#f8f8f8",
   },
-  titleContainer: {
-    flexDirection: 'row',
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 16,
+    backgroundColor: "#fff",
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  searchContainer: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f5f5f5",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: "#000",
+  },
+  cartButton: {
+    position: "relative",
+    padding: 8,
+  },
+  cartBadge: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    backgroundColor: "#ff0000",
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 4,
+  },
+  cartBadgeText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "bold",
+  },
+  sidebarMenuButton: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    zIndex: 500,
+    padding: 8,
+  },
+  suggestionsContainer: {
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+    marginTop: 40,
+    maxHeight: 80,
+    paddingBottom: 20,
+    paddingTop: 10,
+  },
+  suggestionsContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     gap: 8,
+    alignItems: "center",
   },
-});
+  suggestionsTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#666",
+    marginRight: 8,
+  },
+  suggestionTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f0f0f0",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    gap: 4,
+    marginRight: 8,
+    width: 80,
+    height: 30,
+    
+  },
+  suggestionText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#000",
+  },
+  sidebarOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.3)",
+    zIndex: 999,
+  },
+  sidebar: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: "70%",
+    maxWidth: 280,
+    height: "100%",
+    backgroundColor: "#fff",
+    shadowColor: "#000",
+    shadowOffset: { width: -2, height: 0 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 10,
+    zIndex: 1000,
+  },
+  sidebarHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  sidebarTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+  },
+  sidebarContent: {
+    flex: 1,
+    paddingVertical: 8,
+  },
+  sidebarItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
+  },
+  sidebarItemText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#333",
+  },
+  content: {
+    padding: 16,
+  },
+  headerContent: {
+    marginBottom: 16,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "#000",
+    marginBottom: 4,
+  },
+  resultCount: {
+    fontSize: 14,
+    color: "#666",
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 64,
+  },
+  emptyText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: "#999",
+  },
+  row: {
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  productWrapper: {
+    width: COLUMN_WIDTH,
+  },
+  brandsContainer: {
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+    maxHeight: 80,
+    paddingBottom: 20,
+    paddingTop: 10,
+    marginBottom: 10,
+    paddingHorizontal: 10,
+  },
+  // brandsContent: {
+  //   paddingHorizontal: 12,
+  //   paddingVertical: 8,
+  //   gap: 8,
+  //   alignItems: "center",
+  // },
+  brandsTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#666",
+    marginRight: 8,
+  },
+  brandTag: {
+    backgroundColor: "#000",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 16,
+    marginRight: 8,
+    width: 80,
+    height: 25,
+  },
+  brandText: {
+    fontSize: 10,
+    textAlign: "center",
+    fontWeight: "400",
+    color: "#ffffff",
+  },
+})

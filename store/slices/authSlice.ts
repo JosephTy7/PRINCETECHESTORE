@@ -1,0 +1,269 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { apiClient } from '../../services/api/client';
+
+export interface User {
+  id: number;
+  username?: string;
+  email: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  phone_number?: string | null;
+  date_of_birth?: string | null;
+  is_verified?: boolean;
+  created_at?: string;
+  updated_at?: string;
+  profile?: {
+    bio?: string;
+    location?: string;
+    website?: string;
+  } | null;
+}
+
+export interface AuthState {
+  user: User | null;
+  accessToken: string | null;
+  refreshToken: string | null;
+  loading: boolean;
+  error: string | null;
+  isAuthenticated: boolean;
+}
+
+const initialState: AuthState = {
+  user: null,
+  accessToken: null,
+  refreshToken: null,
+  loading: false,
+  error: null,
+  isAuthenticated: false,
+};
+
+const CURRENT_USER_KEY = '@ecommerce_current_user';
+
+// Login
+export const login = createAsyncThunk(
+  'auth/login',
+  async (
+    credentials: { email: string; password: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      const response = await apiClient.post<{
+        access: string;
+        refresh: string;
+        user: User;
+      }>('/login/', credentials);
+
+      await AsyncStorage.setItem('access_token', response.access);
+      await AsyncStorage.setItem('refresh_token', response.refresh);
+
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Login failed');
+    }
+  }
+);
+
+// Register
+export const register = createAsyncThunk(
+  'auth/register',
+  async (
+    data: {
+      username: string;
+      email: string;
+      first_name: string;
+      last_name: string;
+      password: string;
+      password2: string;
+    },
+    { rejectWithValue }
+  ) => {
+    try {
+      const response = await apiClient.post<{
+        access: string;
+        refresh: string;
+        user: User;
+      }>('/register/', data);
+
+      await AsyncStorage.setItem('access_token', response.access);
+      await AsyncStorage.setItem('refresh_token', response.refresh);
+
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Registration failed');
+    }
+  }
+);
+
+// Logout
+export const logout = createAsyncThunk(
+  'auth/logout',
+  async (_, { rejectWithValue }) => {
+    try {
+      await apiClient.post('/logout/');
+      await AsyncStorage.removeItem('access_token');
+      await AsyncStorage.removeItem('refresh_token');
+      return null;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Logout failed');
+    }
+  }
+);
+
+// Get current user
+export const getCurrentUser = createAsyncThunk(
+  'auth/getCurrentUser',
+  async (_, { rejectWithValue }) => {
+    try {
+      const user = await apiClient.get<User>('/users/me/');
+      return user;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch user');
+    }
+  }
+);
+
+// Refresh token
+export const refreshToken = createAsyncThunk(
+  'auth/refreshToken',
+  async (_, { rejectWithValue }) => {
+    try {
+      const refresh = await AsyncStorage.getItem('refresh_token');
+      if (!refresh) {
+        return rejectWithValue('No refresh token available');
+      }
+
+      const response = await apiClient.post<{
+        access: string;
+        refresh?: string;
+      }>('/refresh/', { refresh });
+
+      await AsyncStorage.setItem('access_token', response.access);
+      if (response.refresh) {
+        await AsyncStorage.setItem('refresh_token', response.refresh);
+      }
+
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Token refresh failed');
+    }
+  }
+);
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  reducers: {
+    clearError: (state) => {
+      state.error = null;
+    },
+    setTokens: (state, action: PayloadAction<{ access: string; refresh: string }>) => {
+      state.accessToken = action.payload.access;
+      state.refreshToken = action.payload.refresh;
+    },
+  },
+  extraReducers: (builder) => {
+    // Login
+    builder
+      .addCase(login.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(login.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload.user;
+        state.accessToken = action.payload.access;
+        state.refreshToken = action.payload.refresh;
+        state.isAuthenticated = true;
+        // persist user for context-based auth and reloads
+        try {
+          AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(action.payload.user));
+        } catch (e) {
+          // ignore
+        }
+      })
+      .addCase(login.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+        state.isAuthenticated = false;
+      });
+
+    // Register
+    builder
+      .addCase(register.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(register.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload.user;
+        state.accessToken = action.payload.access;
+        state.refreshToken = action.payload.refresh;
+        state.isAuthenticated = true;
+        try {
+          AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(action.payload.user));
+        } catch (e) {
+          // ignore
+        }
+      })
+      .addCase(register.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+        state.isAuthenticated = false;
+      });
+
+    // Logout
+    builder
+      .addCase(logout.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(logout.fulfilled, (state) => {
+        state.loading = false;
+        state.user = null;
+        state.accessToken = null;
+        state.refreshToken = null;
+        state.isAuthenticated = false;
+        try {
+          AsyncStorage.removeItem(CURRENT_USER_KEY);
+        } catch (e) {
+          // ignore
+        }
+      })
+      .addCase(logout.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      });
+
+    // Get current user
+    builder
+      .addCase(getCurrentUser.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(getCurrentUser.fulfilled, (state, action) => {
+        state.loading = false;
+        state.user = action.payload;
+        state.isAuthenticated = true;
+      })
+      .addCase(getCurrentUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+        state.isAuthenticated = false;
+      });
+
+    // Refresh token
+    builder
+      .addCase(refreshToken.fulfilled, (state, action) => {
+        state.accessToken = action.payload.access;
+        if (action.payload.refresh) {
+          state.refreshToken = action.payload.refresh;
+        }
+      })
+      .addCase(refreshToken.rejected, (state, action) => {
+        state.error = action.payload as string;
+        state.isAuthenticated = false;
+      });
+  },
+});
+
+export const { clearError, setTokens } = authSlice.actions;
+export default authSlice.reducer;
