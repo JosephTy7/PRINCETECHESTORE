@@ -79,18 +79,26 @@ export const register = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
+      console.log('Registering user:', data);
       const response = await apiClient.post<{
         access: string;
         refresh: string;
         user: User;
       }>('/register/', data);
 
+      console.log('Registration response:', response);
       await AsyncStorage.setItem('access_token', response.access);
       await AsyncStorage.setItem('refresh_token', response.refresh);
 
       return response;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Registration failed');
+      console.error('Registration error:', error);
+      const errorMessage = error.response?.data?.message || 
+                          error.response?.data?.error || 
+                          error.response?.data?.detail ||
+                          error.message || 
+                          'Registration failed';
+      return rejectWithValue(errorMessage);
     }
   }
 );

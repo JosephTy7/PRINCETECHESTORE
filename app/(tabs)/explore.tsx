@@ -35,7 +35,7 @@ const SUGGESTED_BRANDS = [
 ]
 
 export default function ProductsScreen() {
-  const { category } = useLocalSearchParams<{ category: string }>()
+  const { category, promo } = useLocalSearchParams<{ category: string; promo: string }>()
   const [searchQuery, setSearchQuery] = useState("")
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const dispatch = useAppDispatch()
@@ -51,9 +51,11 @@ export default function ProductsScreen() {
     return (products || []).filter((product) => {
       const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase())
       const matchesCategory = !category || product.category === category
-      return matchesSearch && matchesCategory
+      // TODO: Add promo filtering logic here
+      const matchesPromo = !promo || true // For now, show all products for promo
+      return matchesSearch && matchesCategory && matchesPromo
     })
-  }, [products, searchQuery, category])
+  }, [products, searchQuery, category, promo])
 
   return (
     <View style={styles.container}>

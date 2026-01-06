@@ -45,14 +45,14 @@ export default function HomeScreen() {
 
   const handleCategoryPress = (category: string) => {
     router.push({
-      pathname: "/products",
+      pathname: "/explore",
       params: { category },
     })
   }
 
   const handleShowMore = (category: string) => {
     router.push({
-      pathname: "/products",
+      pathname: "/explore",
       params: { category },
     })
   }
@@ -70,15 +70,15 @@ export default function HomeScreen() {
           style={styles.bannerContainer}
           contentContainerStyle={styles.bannerContent}
         >
-          <PressableScale style={[styles.banner, { backgroundColor: "#FFE5E5" }]} onPress={() => router.push('/products?promo=flash') }>
+          <PressableScale style={[styles.banner, { backgroundColor: "#FFE5E5" }]} onPress={() => router.push('/explore?promo=flash') }>
             <Text style={styles.bannerTitle}>Flash Sale!</Text>
             <Text style={styles.bannerSubtitle}>Up to 50% off on selected items</Text>
           </PressableScale>
-          <PressableScale style={[styles.banner, { backgroundColor: "#E5F5FF" }]} onPress={() => router.push('/products?promo=delivery') }>
+          <PressableScale style={[styles.banner, { backgroundColor: "#E5F5FF" }]} onPress={() => router.push('/explore?promo=delivery') }>
             <Text style={styles.bannerTitle}>Free Delivery</Text>
             <Text style={styles.bannerSubtitle}>On orders above K500</Text>
           </PressableScale>
-          <PressableScale style={[styles.banner, { backgroundColor: "#F0FFE5" }]} onPress={() => router.push('/products?promo=new') }>
+          <PressableScale style={[styles.banner, { backgroundColor: "#F0FFE5" }]} onPress={() => router.push('/explore?promo=new') }>
             <Text style={styles.bannerTitle}>New Arrivals</Text>
             <Text style={styles.bannerSubtitle}>Check out the latest products</Text>
           </PressableScale>
