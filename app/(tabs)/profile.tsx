@@ -2,20 +2,29 @@
 
 import { SharedHeader } from "@/components/shared-header"
 import { useAuth } from "@/contexts/auth-context"
-import { useOrders } from "@/contexts/orders-context"
-import { useWishlist } from "@/contexts/wishlist-context"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { logout as reduxLogout } from "@/store/slices/authSlice"
+import { fetchOrderCount } from "@/store/slices/ordersSlice"
+import { fetchReviewCount } from "@/store/slices/reviewsSlice"
+import { fetchWishlist } from "@/store/slices/wishlistSlice"
 import { Ionicons } from "@expo/vector-icons"
 import { router } from "expo-router"
+import { useEffect } from "react"
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 export default function ProfileScreen() {
   const { user: ctxUser, logout: ctxLogout } = useAuth()
   const reduxUser = useAppSelector((s) => s.auth.user)
   const dispatch = useAppDispatch()
-  const { orders } = useOrders()
-  const { items: wishlistItems } = useWishlist()
+  const totalOrders = useAppSelector((s) => s.orders.totalOrders)
+  const totalReviews = useAppSelector((s) => s.reviews.totalReviews)
+  const wishlistItems = useAppSelector((s) => s.wishlist.items)
+
+  useEffect(() => {
+    dispatch(fetchOrderCount())
+    dispatch(fetchReviewCount())
+    dispatch(fetchWishlist())
+  }, [dispatch])
   
   // Use Redux user if available, otherwise fall back to context user
   const user = reduxUser ? {
@@ -85,15 +94,15 @@ export default function ProfileScreen() {
         {/* Stats */}
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{orders.length}</Text>
+            <Text style={styles.statValue}>{totalOrders || 0}</Text>
             <Text style={styles.statLabel}>Orders</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>{wishlistItems.length}</Text>
+            <Text style={styles.statValue}>{wishlistItems?.length || 0}</Text>
             <Text style={styles.statLabel}>Wishlist</Text>
           </View>
           <View style={styles.statCard}>
-            <Text style={styles.statValue}>0</Text>
+            <Text style={styles.statValue}>{totalReviews || 0}</Text>
             <Text style={styles.statLabel}>Reviews</Text>
           </View>
         </View>

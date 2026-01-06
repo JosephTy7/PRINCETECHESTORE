@@ -8,6 +8,8 @@ export interface CartItem {
   quantity: number;
   price: number;
   product_name?: string;
+  product_description?: string;
+  product_rating?: number;
 }
 
 export interface Cart {
@@ -56,10 +58,13 @@ export const addToCart = createAsyncThunk(
   ) => {
     const state = getState() as RootState;
 
-    // Get product image from local products state
+    // Get product details from local products state
     const products = state.products.products || [];
     const productData = products.find(p => p.id === product);
     const productImage = productData?.image;
+    const productName = productData?.name;
+    const productDescription = productData?.description;
+    const productRating = productData?.rating;
 
     // Check if item already exists in cart (same product and unitType)
     const cart = state.cart.cart;
@@ -85,10 +90,13 @@ export const addToCart = createAsyncThunk(
         ...(unitType ? { unit_type: unitType } : {})
       });
 
-      // Add product image to the response
+      // Add product details to the response
       return {
         ...item,
-        product_image: productImage
+        product_image: productImage,
+        product_name: productName,
+        product_description: productDescription,
+        product_rating: productRating,
       };
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to add item to cart');
@@ -101,14 +109,28 @@ export const updateCartItem = createAsyncThunk(
   'cart/updateCartItem',
   async (
     { cartId, itemId, quantity }: { cartId: number; itemId: number; quantity: number },
-    { rejectWithValue }
+    { rejectWithValue, getState, dispatch }
   ) => {
     try {
-      const item = await apiClient.patch<CartItem>(
-        `/carts/${cartId}/items/${itemId}/`,
-        { quantity }
-      );
-      return item;
+      const state = getState() as RootState;
+      const cart = state.cart.cart;
+      const item = cart?.items.find(it => it.id === itemId);
+      if (!item) {
+        return rejectWithValue('Item not found');
+      }
+
+      // Remove the item
+      await dispatch(removeFromCart({ cartId, itemId })).unwrap();
+
+      // Add back with new quantity
+      const result = await dispatch(addToCart({
+        cartId,
+        product: item.product,
+        quantity,
+        unitPrice: item.price
+      })).unwrap();
+
+      return result;
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to update cart item');
     }
@@ -180,6 +202,8 @@ const cartSlice = createSlice({
             quantity,
             price,
             product_name: it.product_name ?? productObj?.name ?? productObj?.title ?? localProduct?.name ?? '',
+            product_description: productObj?.description ?? localProduct?.description ?? '',
+            product_rating: productObj?.rating ?? localProduct?.rating ?? 0,
             product_image: typeof productImage === 'string' ? productImage : undefined,
           } as CartItem & { product_image?: string };
         });
@@ -210,6 +234,8 @@ const cartSlice = createSlice({
             quantity,
             price,
             product_name: it.product_name ?? productObj?.name ?? productObj?.title ?? '',
+            product_description: it.product_description ?? productObj?.description ?? '',
+            product_rating: it.product_rating ?? productObj?.rating ?? 0,
             product_image: it.product_image ?? productObj?.image ?? productObj?.thumbnail ?? undefined,
           } as CartItem & { product_image?: string };
           state.cart.items.push(normalized);
@@ -231,13 +257,19 @@ const cartSlice = createSlice({
             const productId = typeof it.product === 'number' ? it.product : productObj?.id ?? null;
             const price = Number(it.unit_price ?? it.price ?? productObj?.price) || 0;
             const quantity = Number(it.quantity) || 0;
+
+            // Get existing item to preserve product details
+            const existingItem = state.cart.items[index];
+
             state.cart.items[index] = {
               id: it.id,
               product: productId,
               quantity,
               price,
-              product_name: it.product_name ?? productObj?.name ?? productObj?.title ?? '',
-              product_image: it.product_image ?? productObj?.image ?? productObj?.thumbnail ?? undefined,
+              product_name: it.product_name ?? productObj?.name ?? productObj?.title ?? existingItem.product_name ?? '',
+              product_description: it.product_description ?? productObj?.description ?? existingItem.product_description ?? '',
+              product_rating: it.product_rating ?? productObj?.rating ?? existingItem.product_rating ?? 0,
+              product_image: it.product_image ?? productObj?.image ?? productObj?.thumbnail ?? existingItem.product_image ?? undefined,
             } as CartItem & { product_image?: string };
             // Recompute total_price
             state.cart.total_price = state.cart.items.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.quantity) || 0), 0);

@@ -68,6 +68,17 @@ export default function CartScreen() {
               <Text style={styles.name} numberOfLines={2}>
                 {item.product_name || `Product ${item.product}`}
               </Text>
+              {item.product_description && (
+                <Text style={styles.description} numberOfLines={2}>
+                  {item.product_description}
+                </Text>
+              )}
+              {item.product_rating && item.product_rating > 0 && (
+                <View style={styles.ratingContainer}>
+                  <Ionicons name="star" size={14} color="#ffd700" />
+                  <Text style={styles.rating}>{item.product_rating.toFixed(1)}</Text>
+                </View>
+              )}
               <Text style={styles.price}>K{(Number(item.price) || 0).toFixed(2)}</Text>
 
               <View style={styles.quantityContainer}>
@@ -175,6 +186,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#000",
+  },
+  description: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 2,
+  },
+  ratingContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  rating: {
+    fontSize: 12,
+    color: "#666",
+    marginLeft: 4,
   },
   price: {
     fontSize: 16,

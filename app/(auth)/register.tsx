@@ -1,5 +1,6 @@
 "use client"
 
+import { useAuth } from "@/contexts/auth-context"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { register } from "@/store/slices/authSlice"
 import { Link, router } from "expo-router"
@@ -25,6 +26,7 @@ export default function RegisterScreen() {
   const [confirmPassword, setConfirmPassword] = useState("")
   const dispatch = useAppDispatch()
   const { loading: isLoading } = useAppSelector((s) => s.auth)
+  const { register: contextRegister } = useAuth()
 
   const handleRegister = async () => {
     if (!username || !email || !firstName || !lastName || !password || !confirmPassword) {
@@ -43,6 +45,7 @@ export default function RegisterScreen() {
     }
 
     try {
+      // Register with API first
       await dispatch(
         register({
           username,
@@ -53,6 +56,23 @@ export default function RegisterScreen() {
           password2: confirmPassword,
         })
       ).unwrap()
+
+      // Also register locally for context auth fallback
+      try {
+        await contextRegister({
+          username,
+          email,
+          first_name: firstName,
+          last_name: lastName,
+          password,
+          password2: confirmPassword,
+        })
+      } catch (contextError) {
+        // Context registration failed, but API registration succeeded
+        // This is not critical, user can still login with API
+        console.warn("Context registration failed:", contextError)
+      }
+
       router.replace("/(tabs)")
     } catch (err: any) {
       Alert.alert("Registration Failed", err?.message || String(err) || "Please try again")

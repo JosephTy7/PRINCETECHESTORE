@@ -1,5 +1,7 @@
 "use client"
 
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
+import { createOrder } from "@/store/slices/ordersSlice"
 import { Ionicons } from "@expo/vector-icons"
 import { router } from "expo-router"
 import { useState } from "react"
@@ -14,9 +16,6 @@ import {
     TouchableOpacity,
     View,
 } from "react-native"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { createOrder } from "@/store/slices/ordersSlice"
-import { clearCart } from "@/store/slices/cartSlice"
 
 const PAYMENT_METHODS = [
   { id: "card", name: "Credit/Debit Card", icon: "card-outline" },
@@ -85,16 +84,23 @@ export default function CheckoutScreen() {
       const result = await dispatch(
         createOrder({
           items: items.map((it) => ({
-            product: it.product,
+            product_id: it.product,
             quantity: it.quantity,
+            unit_price: it.unit_price || it.price,
+            unit_type: it.unit_type || "small",
           })),
           shipping_address: `${address}, ${landmark}`,
-          payment_method: PAYMENT_METHODS.find((m) => m.id === selectedPayment)?.name || "Cash on Delivery",
+          billing_address: `${address}, ${landmark}`,
         })
       ).unwrap()
 
+      console.log('Order created:', result)
+      console.log('Cart before clear:', cart)
+
       // Clear cart after successful order
-      dispatch(clearCart(cart?.id || 0))
+      // dispatch(clearCart(cart?.id || 0))  // Endpoint not available
+
+      console.log('Cart not cleared due to missing endpoint')
 
       Alert.alert("Order Placed!", "Your order has been placed successfully", [
         {

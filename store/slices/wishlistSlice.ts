@@ -1,34 +1,140 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { apiClient } from '../../services/api/client';
 
 export interface WishlistItem {
-  id: number
-  product: number
-  added_at?: string
+  id: number;
+  product: number;
+  added_at?: string;
+}
+
+export interface Wishlist {
+  id: number;
+  user: number;
+  products: WishlistItem[];
+  created_at: string;
+  updated_at: string;
 }
 
 interface WishlistState {
-  items: number[] // store product ids
+  wishlist: Wishlist | null;
+  items: number[]; // product ids for quick check
+  loading: boolean;
+  error: string | null;
 }
 
 const initialState: WishlistState = {
+  wishlist: null,
   items: [],
-}
+  loading: false,
+  error: null,
+};
+
+// Fetch user's wishlist
+export const fetchWishlist = createAsyncThunk(
+  'wishlist/fetchWishlist',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.get<Wishlist>('wishlists/me/');
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch wishlist');
+    }
+  }
+);
+
+// Add product to wishlist
+export const addToWishlistAPI = createAsyncThunk(
+  'wishlist/addToWishlist',
+  async (productId: number, { getState, rejectWithValue }) => {
+    try {
+      const state = getState() as any;
+      const wishlistId = state.wishlist.wishlist?.id;
+      if (!wishlistId) {
+        throw new Error('No wishlist found');
+      }
+      await apiClient.post(`wishlists/${wishlistId}/add_product/`, {
+        product_id: productId,
+      });
+      return productId;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to add to wishlist');
+    }
+  }
+);
+
+// Remove product from wishlist
+export const removeFromWishlistAPI = createAsyncThunk(
+  'wishlist/removeFromWishlist',
+  async (productId: number, { getState, rejectWithValue }) => {
+    try {
+      const state = getState() as any;
+      const wishlistId = state.wishlist.wishlist?.id;
+      if (!wishlistId) {
+        throw new Error('No wishlist found');
+      }
+      await apiClient.post(`wishlists/${wishlistId}/remove_product/`, {
+        product_id: productId,
+      });
+      return productId;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to remove from wishlist');
+    }
+  }
+);
 
 const wishlistSlice = createSlice({
   name: 'wishlist',
   initialState,
   reducers: {
-    addToWishlist: (state, action: PayloadAction<number>) => {
-      if (!state.items.includes(action.payload)) state.items.push(action.payload)
-    },
-    removeFromWishlist: (state, action: PayloadAction<number>) => {
-      state.items = state.items.filter((id) => id !== action.payload)
-    },
     clearWishlist: (state) => {
-      state.items = []
+      state.wishlist = null;
+      state.items = [];
     },
   },
-})
+  extraReducers: (builder) => {
+    // Fetch wishlist
+    builder
+      .addCase(fetchWishlist.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchWishlist.fulfilled, (state, action) => {
+        state.loading = false;
+        state.wishlist = action.payload;
+        state.items = action.payload.products.map(item => item.product);
+      })
+      .addCase(fetchWishlist.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      });
 
-export const { addToWishlist, removeFromWishlist, clearWishlist } = wishlistSlice.actions
-export default wishlistSlice.reducer
+    // Add to wishlist
+    builder
+      .addCase(addToWishlistAPI.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(addToWishlistAPI.fulfilled, (state, action) => {
+        if (!state.items.includes(action.payload)) {
+          state.items.push(action.payload);
+        }
+      })
+      .addCase(addToWishlistAPI.rejected, (state, action) => {
+        state.error = action.payload as string;
+      });
+
+    // Remove from wishlist
+    builder
+      .addCase(removeFromWishlistAPI.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(removeFromWishlistAPI.fulfilled, (state, action) => {
+        state.items = state.items.filter(id => id !== action.payload);
+      })
+      .addCase(removeFromWishlistAPI.rejected, (state, action) => {
+        state.error = action.payload as string;
+      });
+  },
+});
+
+export const { clearWishlist } = wishlistSlice.actions;
+export default wishlistSlice.reducer;

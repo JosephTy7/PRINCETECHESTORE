@@ -1,11 +1,12 @@
 "use client"
 
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from "react-native"
-import { useLocalSearchParams, router } from "expo-router"
-import { Ionicons } from "@expo/vector-icons"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { fetchOrderById } from "@/store/slices/ordersSlice"
+import { Ionicons } from "@expo/vector-icons"
+import { router, useLocalSearchParams } from "expo-router"
 import { useEffect } from "react"
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 
 const STATUS_STEPS = [
   { key: "pending", label: "Order Placed", icon: "checkmark-circle" },
@@ -46,8 +47,16 @@ export default function OrderTrackingScreen() {
   const currentStepIndex = STATUS_STEPS.findIndex((step) => step.key === order.status)
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.content}>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.headerBar}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="#000" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Order Details</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+      <ScrollView>
+        <View style={styles.content}>
         {/* Order Header */}
         <View style={styles.header}>
           <Text style={styles.orderId}>Order #{order.id}</Text>
@@ -89,7 +98,7 @@ export default function OrderTrackingScreen() {
               <Text style={styles.itemName}>{item.product_name || `Product ${item.product}`}</Text>
               <View style={styles.itemDetails}>
                 <Text style={styles.itemQuantity}>Qty: {item.quantity}</Text>
-                <Text style={styles.itemPrice}>K{(Number(item.price) * item.quantity).toFixed(2)}</Text>
+                <Text style={styles.itemPrice}>K{(parseFloat(item.unit_price as string) * item.quantity).toFixed(2)}</Text>
               </View>
             </View>
           ))}
@@ -98,7 +107,7 @@ export default function OrderTrackingScreen() {
 
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>K{order.total_price.toFixed(2)}</Text>
+            <Text style={styles.totalValue}>K{parseFloat(order.total as string).toFixed(2)}</Text>
           </View>
         </View>
 
@@ -121,6 +130,7 @@ export default function OrderTrackingScreen() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+    </SafeAreaView>
   )
 }
 
@@ -128,6 +138,28 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f8f8",
+  },
+  headerBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
+  },
+  backButton: {
+    padding: 8,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+    flex: 1,
+    textAlign: "center",
+  },
+  headerSpacer: {
+    width: 40,
   },
   errorContainer: {
     flex: 1,

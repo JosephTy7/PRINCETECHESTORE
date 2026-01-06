@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native
 import { Slot } from "expo-router"
 import { StatusBar } from "expo-status-bar"
 import "react-native-reanimated"
+import { SafeAreaProvider } from "react-native-safe-area-context"
 
 import { AuthProvider } from "@/contexts/auth-context"
 import { CartProvider } from "@/contexts/cart-context"
@@ -18,19 +19,21 @@ export default function RootLayout() {
   const colorScheme = useColorScheme()
 
   return (
-    <StoreProvider>
-      <AuthProvider>
-        <CartProvider>
-          <WishlistProvider>
-            <OrdersProvider>
-              <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-                <Slot />
-                <StatusBar style="auto" />
-              </ThemeProvider>
-            </OrdersProvider>
-          </WishlistProvider>
-        </CartProvider>
-      </AuthProvider>
-    </StoreProvider>
+    <SafeAreaProvider>
+      <StoreProvider>
+        <AuthProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <OrdersProvider>
+                <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+                  <Slot />
+                  <StatusBar style="auto" />
+                </ThemeProvider>
+              </OrdersProvider>
+            </WishlistProvider>
+          </CartProvider>
+        </AuthProvider>
+      </StoreProvider>
+    </SafeAreaProvider>
   )
 }

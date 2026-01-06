@@ -29,6 +29,8 @@ export interface AuthState {
   isAuthenticated: boolean;
 }
 
+const CURRENT_USER_KEY = '@ecommerce_current_user';
+
 const initialState: AuthState = {
   user: null,
   accessToken: null,
@@ -37,8 +39,6 @@ const initialState: AuthState = {
   error: null,
   isAuthenticated: false,
 };
-
-const CURRENT_USER_KEY = '@ecommerce_current_user';
 
 // Login
 export const login = createAsyncThunk(

@@ -18,6 +18,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>
   register: (data: RegisterData) => Promise<{ success: boolean; error?: string }>
   logout: () => Promise<void>
+  reloadUser: () => Promise<void>
 }
 
 interface RegisterData {
@@ -37,10 +38,6 @@ const CURRENT_USER_KEY = "@ecommerce_current_user"
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    loadUser()
-  }, [])
 
   const loadUser = async () => {
     try {
@@ -63,6 +60,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  useEffect(() => {
+    loadUser()
+  }, [])
+
+  const reloadUser = async () => {
+    await loadUser()
   }
 
   const login = async (email: string, password: string) => {
@@ -130,7 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  return <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, isLoading, login, register, logout, reloadUser }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

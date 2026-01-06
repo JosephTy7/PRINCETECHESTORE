@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 // Resolve API base URL from multiple sources: runtime env, expo config extra, or sensible local default.
 const envUrl = process.env.EXPO_PUBLIC_API_URL
 const expoExtraUrl = (Constants.expoConfig && (Constants.expoConfig.extra as any)?.EXPO_PUBLIC_API_URL) || (Constants.manifest && (Constants.manifest.extra as any)?.EXPO_PUBLIC_API_URL)
-const DEFAULT_LOCAL = 'https://princetechinn.com/rapi/v1/test'
+const DEFAULT_LOCAL = 'https://98a839253e2b.ngrok-free.app/api/test/v1/'
 
 const API_BASE_URL = envUrl || expoExtraUrl || DEFAULT_LOCAL
 
@@ -34,8 +34,15 @@ class ApiClient {
       async (config) => {
         try {
           const token = await AsyncStorage.getItem('access_token');
+          // ensure headers object exists before assigning
+          config.headers = config.headers || {};
           if (token) {
             config.headers.Authorization = `Bearer ${token}`;
+            // also set default for subsequent requests
+            this.client.defaults.headers.common.Authorization = `Bearer ${token}`;
+            console.debug('[ApiClient] Attached access token to request');
+          } else {
+            console.debug('[ApiClient] No access token available for request');
           }
         } catch (error) {
           console.error('Error retrieving token:', error);

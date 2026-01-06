@@ -1,7 +1,9 @@
 "use client"
 
+import { useAuth } from "@/contexts/auth-context"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { login } from "@/store/slices/authSlice"
+import { Ionicons } from "@expo/vector-icons"
 import { Link, router } from "expo-router"
 import { useState } from "react"
 import {
@@ -19,9 +21,10 @@ import {
 export default function LoginScreen() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const dispatch = useAppDispatch()
   const { loading: isLoading } = useAppSelector((s) => s.auth)
-  const { login: contextLogin } = useAuth()
+  const { login: contextLogin, reloadUser } = useAuth()
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -33,18 +36,8 @@ export default function LoginScreen() {
       // Try Redux login first
       const result = await dispatch(login({ email, password })).unwrap()
       
-      // Also update context with the user data
-      if (result.user) {
-        // Normalize user data for context
-        const normalizedUser = {
-          id: result.user.id?.toString() ?? result.user.id,
-          email: result.user.email,
-          username: result.user.username ?? result.user.email,
-          firstName: result.user.first_name ?? '',
-          lastName: result.user.last_name ?? '',
-        }
-        // The context should automatically load from AsyncStorage, but let's ensure it's set
-      }
+      // Reload user in context
+      await reloadUser()
       
       router.replace("/(tabs)")
     } catch (err: any) {
@@ -85,14 +78,26 @@ export default function LoginScreen() {
 
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Password</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your password"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoComplete="password"
-              />
+              <View style={styles.passwordContainer}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!isPasswordVisible}
+                  autoComplete="password"
+                />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+                >
+                  <Ionicons
+                    name={isPasswordVisible ? "eye-off" : "eye"}
+                    size={20}
+                    color="#666"
+                  />
+                </TouchableOpacity>
+              </View>
             </View>
 
             <TouchableOpacity
@@ -160,6 +165,22 @@ const styles = StyleSheet.create({
     padding: 12,
     fontSize: 16,
     backgroundColor: "#fff",
+  },
+  passwordContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    backgroundColor: "#fff",
+  },
+  passwordInput: {
+    flex: 1,
+    padding: 12,
+    fontSize: 16,
+  },
+  eyeButton: {
+    padding: 12,
   },
   button: {
     backgroundColor: "#000",

@@ -1,188 +1,84 @@
 "use client"
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native"
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
-import { Ionicons } from "@expo/vector-icons"
-import { useState } from "react"
-import { router } from "expo-router"
-import { PC_COMPONENTS, PC_COMPONENT_CATEGORIES } from "@/data/pc-components"
-import { useCart } from "@/contexts/cart-context"
+
 import { SharedHeader } from "@/components/shared-header"
-
-type ComponentType = keyof typeof PC_COMPONENTS
-
-interface SelectedComponent {
-  type: ComponentType
-  component: (typeof PC_COMPONENTS)[ComponentType][0]
-}
+import { toast } from '@/components/ui/use-toast'
+import { Ionicons } from "@expo/vector-icons"
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useState } from "react"
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 export default function CustomPCBuilder() {
-  const [selectedComponents, setSelectedComponents] = useState<
-    Record<ComponentType, (typeof PC_COMPONENTS)[ComponentType][0] | null>
-  >({
-    CPU: null,
-    RAM: null,
-    Storage: null,
-    GPU: null,
-    PSU: null,
-    Motherboard: null,
-  })
-  const [expandedCategory, setExpandedCategory] = useState<ComponentType | null>(null)
-  const { addToCart } = useCart()
   const insets = useSafeAreaInsets()
 
-  const handleSelectComponent = (category: ComponentType, component: any) => {
-    setSelectedComponents((prev) => ({
-      ...prev,
-      [category]: prev[category]?.id === component.id ? null : component,
-    }))
+  const handleNotify = () => {
+    setShowInput(true)
   }
 
-  const calculateTotalPrice = () => {
-    return Object.values(selectedComponents).reduce((total, component) => {
-      return total + (component?.price || 0)
-    }, 0)
-  }
+  const [showInput, setShowInput] = useState(false)
+  const [email, setEmail] = useState("")
 
-  const handleAddToCart = () => {
-    const selectedItems = Object.values(selectedComponents).filter((item) => item !== null)
-    if (selectedItems.length === 0) {
-      alert("Please select at least one component")
+  const submitEmail = async () => {
+    const re = /^\S+@\S+\.\S+$/
+    if (!re.test(email)) {
+      Alert.alert('Invalid', 'Please enter a valid email address')
       return
     }
 
-    const customPC = {
-      id: `custom-pc-${Date.now()}`,
-      name: "Custom Built PC",
-      price: calculateTotalPrice(),
-      image: require("@/assets/images/1.jpg"),
-      rating: 4.8,
-      reviews: 0,
-      category: "Computers",
-      description: `Custom PC with: ${selectedItems.map((c) => c.name).join(", ")}`,
-      inStock: true,
-      seller: { name: "Custom Build", rating: 5, verified: true },
+    try {
+      const raw = await AsyncStorage.getItem('@notify_emails')
+      const list = raw ? JSON.parse(raw) : []
+      list.push({ email, date: Date.now() })
+      await AsyncStorage.setItem('@notify_emails', JSON.stringify(list))
+      setEmail("")
+      setShowInput(false)
+      try {
+        toast({ title: 'Thanks!', description: 'You will be notified when the builder is live.' })
+      } catch (e) {
+        // fallback
+        console.log('Toast error', e)
+      }
+      Alert.alert('Thanks!', "You'll be notified when the custom PC builder goes live.")
+    } catch (e) {
+      Alert.alert('Error', 'Failed to save your email')
     }
-
-    addToCart(customPC, 1)
-    alert("Custom PC added to cart!")
-    router.push("/")
   }
-
-  const isAllComponentsSelected = Object.values(selectedComponents).every((component) => component !== null)
 
   return (
     <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
       <SharedHeader title="Build Your PC" showSearch={false} />
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.introSection}>
-          <Ionicons name="build" size={40} color="#FF6B6B" />
-          <Text style={styles.introTitle}>Custom PC Builder</Text>
-          <Text style={styles.introSubtitle}>Select components to build your perfect PC</Text>
-        </View>
+      <View style={styles.content}>
+        <Ionicons name="construct" size={72} color="#FF6B6B" />
+        <Text style={styles.title}>Custom PC Builder — Coming Soon</Text>
+        <Text style={styles.subtitle}>
+          We're working on an intuitive custom PC builder. Check back soon or tap Notify Me to get an
+          update.
+        </Text>
 
-        {/* Component Selection */}
-        <View style={styles.componentsSection}>
-          {PC_COMPONENT_CATEGORIES.map((category) => (
-            <View key={category} style={styles.categoryContainer}>
-              <TouchableOpacity
-                style={[styles.categoryHeader, selectedComponents[category] && styles.categoryHeaderSelected]}
-                onPress={() => setExpandedCategory(expandedCategory === category ? null : category)}
-              >
-                <View style={styles.categoryHeaderLeft}>
-                  <Ionicons name={getCategoryIcon(category)} size={24} color="#FF6B6B" />
-                  <View>
-                    <Text style={styles.categoryName}>{category}</Text>
-                    {selectedComponents[category] && (
-                      <Text style={styles.selectedComponentName}>{selectedComponents[category]!.name}</Text>
-                    )}
-                  </View>
-                </View>
-                <View style={styles.categoryHeaderRight}>
-                  {selectedComponents[category] && (
-                    <Text style={styles.componentPrice}>K{selectedComponents[category]!.price.toLocaleString()}</Text>
-                  )}
-                  <Ionicons
-                    name={expandedCategory === category ? "chevron-up" : "chevron-down"}
-                    size={24}
-                    color="#666"
-                  />
-                </View>
-              </TouchableOpacity>
-
-              {expandedCategory === category && (
-                <View style={styles.componentsList}>
-                  {PC_COMPONENTS[category].map((component) => (
-                    <TouchableOpacity
-                      key={component.id}
-                      style={[
-                        styles.componentItem,
-                        selectedComponents[category]?.id === component.id && styles.componentItemSelected,
-                      ]}
-                      onPress={() => handleSelectComponent(category, component)}
-                    >
-                      <View style={styles.componentItemLeft}>
-                        <View
-                          style={[
-                            styles.checkbox,
-                            selectedComponents[category]?.id === component.id && styles.checkboxChecked,
-                          ]}
-                        >
-                          {selectedComponents[category]?.id === component.id && (
-                            <Ionicons name="checkmark" size={16} color="#fff" />
-                          )}
-                        </View>
-                        <View>
-                          <Text style={styles.componentItemName}>{component.name}</Text>
-                          <Text style={styles.componentBrand}>{component.brand}</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.componentItemPrice}>K{component.price.toLocaleString()}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-            </View>
-          ))}
-        </View>
-
-        {/* Price Summary */}
-        <View style={styles.priceSection}>
-          <View style={styles.priceSummary}>
-            <Text style={styles.priceLabel}>Total PC Price:</Text>
-            <Text style={styles.priceValue}>K{calculateTotalPrice().toLocaleString()}</Text>
+        {showInput ? (
+          <View style={{ width: '100%', marginTop: 16 }}>
+            <TextInput
+              placeholder="your@email.com"
+              value={email}
+              onChangeText={setEmail}
+              style={styles.input}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <TouchableOpacity style={styles.notifyButton} onPress={submitEmail}>
+              <Text style={styles.notifyButtonText}>Submit</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={styles.componentCount}>
-            {Object.values(selectedComponents).filter((c) => c !== null).length}/6 components selected
-          </Text>
-        </View>
-
-        {/* Add to Cart Button */}
-        <TouchableOpacity
-          style={[styles.addToCartButton, !isAllComponentsSelected && styles.addToCartButtonDisabled]}
-          onPress={handleAddToCart}
-          disabled={Object.values(selectedComponents).filter((c) => c !== null).length === 0}
-        >
-          <Ionicons name="cart" size={24} color="#fff" />
-          <Text style={styles.addToCartButtonText}>Add to Cart</Text>
-        </TouchableOpacity>
-
-        <View style={styles.spacer} />
-      </ScrollView>
+        ) : (
+          <TouchableOpacity style={styles.notifyButton} onPress={handleNotify}>
+            <Text style={styles.notifyButtonText}>Notify Me</Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </SafeAreaView>
   )
-}
-
-function getCategoryIcon(category: string): any {
-  const icons: { [key: string]: string } = {
-    CPU: "flash",
-    RAM: "server",
-    Storage: "folder",
-    GPU: "image",
-    PSU: "battery-charging",
-    Motherboard: "hardware-chip",
-  }
-  return icons[category] || "cube"
 }
 
 const styles = StyleSheet.create({
@@ -192,168 +88,43 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    padding: 16,
-  },
-  introSection: {
     alignItems: "center",
-    marginBottom: 24,
-    paddingVertical: 16,
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    justifyContent: "center",
+    padding: 24,
+    gap: 12,
   },
-  introTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
     color: "#000",
     marginTop: 12,
+    textAlign: "center",
   },
-  introSubtitle: {
+  subtitle: {
     fontSize: 14,
     color: "#666",
-    marginTop: 4,
+    textAlign: "center",
+    marginTop: 8,
   },
-  componentsSection: {
-    gap: 12,
-    marginBottom: 20,
-  },
-  categoryContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  categoryHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: "#f8f8f8",
-  },
-  categoryHeaderSelected: {
-    backgroundColor: "#FFE5E5",
-  },
-  categoryHeaderLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    gap: 12,
-  },
-  categoryHeaderRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  categoryName: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#000",
-  },
-  selectedComponentName: {
-    fontSize: 12,
-    color: "#FF6B6B",
-    fontWeight: "600",
-    marginTop: 2,
-  },
-  componentPrice: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#FF6B6B",
-  },
-  componentsList: {
-    paddingVertical: 8,
-  },
-  componentItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
-  },
-  componentItemSelected: {
-    backgroundColor: "#fff5f5",
-  },
-  componentItemLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    gap: 12,
-  },
-  checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: "#ddd",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  checkboxChecked: {
+  notifyButton: {
+    marginTop: 20,
     backgroundColor: "#FF6B6B",
-    borderColor: "#FF6B6B",
-  },
-  componentItemName: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#000",
-  },
-  componentBrand: {
-    fontSize: 12,
-    color: "#999",
-    marginTop: 2,
-  },
-  componentItemPrice: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#FF6B6B",
-  },
-  priceSection: {
-    backgroundColor: "#fff",
+    paddingVertical: 12,
+    paddingHorizontal: 28,
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
   },
-  priceSummary: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  priceLabel: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#666",
-  },
-  priceValue: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#FF6B6B",
-  },
-  componentCount: {
-    fontSize: 12,
-    color: "#999",
-    textAlign: "right",
-  },
-  addToCartButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FF6B6B",
-    borderRadius: 12,
-    paddingVertical: 16,
-    gap: 8,
-    marginBottom: 16,
-  },
-  addToCartButtonDisabled: {
-    backgroundColor: "#ccc",
-  },
-  addToCartButtonText: {
-    fontSize: 16,
-    fontWeight: "bold",
+  notifyButtonText: {
     color: "#fff",
+    fontWeight: "700",
+    fontSize: 16,
   },
-  spacer: {
-    height: 20,
+  input: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#eee',
+    marginBottom: 12,
   },
 })

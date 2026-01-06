@@ -1,5 +1,6 @@
 "use client"
 
+import { useAppSelector } from "@/store/hooks"
 import type { Product } from "@/types/product"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import type React from "react"
@@ -18,7 +19,9 @@ const WishlistContext = createContext<WishlistContextType | undefined>(undefined
 const WISHLIST_PREFIX = "@ecommerce_wishlist_"
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth()
+  const { user: ctxUser } = useAuth()
+  const reduxUser = useAppSelector((s) => s.auth.user)
+  const user = reduxUser || ctxUser
   const [items, setItems] = useState<Product[]>([])
 
   const getWishlistKey = () => {

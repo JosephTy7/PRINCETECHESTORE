@@ -3,19 +3,23 @@ import { apiClient } from '../../services/api/client';
 
 export interface OrderItem {
   id: number;
-  product: number;
+  order: number;
+  product: any; // Can be number or full product object
+  unit_type?: string;
   quantity: number;
-  price: number;
+  unit_price: string | number; // API returns string
+  line_total?: number;
   product_name?: string;
 }
 
 export interface Order {
   id: number;
-  user: number;
+  user: number | string;
   items: OrderItem[];
-  total_price: number;
+  total: number | string;
   status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   shipping_address?: string;
+  billing_address?: string;
   created_at: string;
   updated_at: string;
 }
@@ -41,13 +45,31 @@ export const fetchOrders = createAsyncThunk(
   'orders/fetchOrders',
   async (params?: { page?: number; status?: string }, { rejectWithValue }) => {
     try {
-      const response = await apiClient.get<{ results: Order[]; count: number }>(
+      const response = await apiClient.get<Order[] | { results: Order[]; count: number }>(
         '/orders/',
-        { params }
+        { params: { page: 1, ...params } }
       );
-      return response;
+      // Handle both direct array and paginated response
+      if (Array.isArray(response)) {
+        return { results: response, count: response.length };
+      } else {
+        return response;
+      }
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to fetch orders');
+    }
+  }
+);
+
+// Get order count
+export const fetchOrderCount = createAsyncThunk(
+  'orders/fetchOrderCount',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await apiClient.get<{ total_orders: number }>('/orders/count/');
+      return response.total_orders;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to fetch order count');
     }
   }
 );
@@ -150,6 +172,18 @@ const ordersSlice = createSlice({
       })
       .addCase(fetchOrders.rejected, (state, action) => {
         state.loading = false;
+        state.error = action.payload as string;
+      });
+
+    // Fetch order count
+    builder
+      .addCase(fetchOrderCount.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(fetchOrderCount.fulfilled, (state, action) => {
+        state.totalOrders = action.payload;
+      })
+      .addCase(fetchOrderCount.rejected, (state, action) => {
         state.error = action.payload as string;
       });
 

@@ -1,11 +1,13 @@
 "use client"
+import { ProductCard } from '@/components/product-card'
 import { SharedHeader } from "@/components/shared-header"
+import PressableScale from '@/components/ui/pressable-scale'
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { fetchProducts } from "@/store/slices/productsSlice"
 import { Ionicons } from "@expo/vector-icons"
 import { router } from "expo-router"
 import { useEffect } from "react"
-import { Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { Dimensions, Image, ScrollView, StyleSheet, Text, View } from "react-native"
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 const { width } = Dimensions.get("window")
@@ -68,29 +70,29 @@ export default function HomeScreen() {
           style={styles.bannerContainer}
           contentContainerStyle={styles.bannerContent}
         >
-          <View style={[styles.banner, { backgroundColor: "#FFE5E5" }]}>
+          <PressableScale style={[styles.banner, { backgroundColor: "#FFE5E5" }]} onPress={() => router.push('/products?promo=flash') }>
             <Text style={styles.bannerTitle}>Flash Sale!</Text>
             <Text style={styles.bannerSubtitle}>Up to 50% off on selected items</Text>
-          </View>
-          <View style={[styles.banner, { backgroundColor: "#E5F5FF" }]}>
+          </PressableScale>
+          <PressableScale style={[styles.banner, { backgroundColor: "#E5F5FF" }]} onPress={() => router.push('/products?promo=delivery') }>
             <Text style={styles.bannerTitle}>Free Delivery</Text>
             <Text style={styles.bannerSubtitle}>On orders above K500</Text>
-          </View>
-          <View style={[styles.banner, { backgroundColor: "#F0FFE5" }]}>
+          </PressableScale>
+          <PressableScale style={[styles.banner, { backgroundColor: "#F0FFE5" }]} onPress={() => router.push('/products?promo=new') }>
             <Text style={styles.bannerTitle}>New Arrivals</Text>
             <Text style={styles.bannerSubtitle}>Check out the latest products</Text>
-          </View>
+          </PressableScale>
         </ScrollView>
 
         {/* Custom PC Builder Section */}
         <View style={styles.customPCSection}>
-          <TouchableOpacity style={styles.customPCCard} onPress={() => router.push("/custom-pc")}>
+          <PressableScale onPress={() => router.push("/custom-pc")} style={styles.customPCCard}>
             <View style={styles.customPCContent}>
               <Ionicons name="build" size={48} color="#fff" />
               <Text style={styles.customPCTitle}>Build Your Custom PC</Text>
               <Text style={styles.customPCSubtitle}>Select components to create your perfect setup</Text>
             </View>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
 
         {/* Categories Grid with Product Images */}
@@ -103,46 +105,34 @@ export default function HomeScreen() {
             return (
               <View key={category} style={styles.categorySection}>
                 {/* Category Header with Image Background */}
-                <TouchableOpacity
-                  style={[styles.categoryCardWithImage, { backgroundColor: CATEGORY_COLORS[category] || "#999" }]}
+                <PressableScale
                   onPress={() => handleCategoryPress(category)}
+                  style={[styles.categoryCardWithImage, { backgroundColor: CATEGORY_COLORS[category] || "#999" }]}
                 >
                   {firstProduct?.image && <Image source={firstProduct.image} style={styles.categoryBackgroundImage} />}
                   <View style={styles.categoryCardOverlay}>
                     <Text style={styles.categoryTitle}>{category}</Text>
                     <Text style={styles.categorySubtitle}>{categoryProducts.length} products</Text>
                   </View>
-                </TouchableOpacity>
+                </PressableScale>
 
                 {/* Product Grid for First Subcategory */}
                 {subcategories.length > 0 && (
                   <View style={styles.productSection}>
                     <View style={styles.productGrid}>
                       {subcategories[0].map((product) => (
-                        <TouchableOpacity
-                          key={product.id}
-                          style={styles.productCard}
-                          onPress={() =>
-                            router.push(`/product/${product.id}`)
-                          }
-                        >
-                          <Image source={typeof product.image === 'string' ? { uri: product.image } : product.image} style={styles.productImage} />
-                          <View style={styles.productInfo}>
-                            <Text style={styles.productName} numberOfLines={2}>
-                              {product.name}
-                            </Text>
-                            <Text style={styles.productPrice}>{product.price}</Text>
-                          </View>
-                        </TouchableOpacity>
+                        <View key={product.id} style={{ width: PRODUCT_GRID_WIDTH }}>
+                          <ProductCard product={product} />
+                        </View>
                       ))}
                     </View>
 
                     {/* Show More Button */}
                     {categoryProducts.length > 4 && (
-                      <TouchableOpacity style={styles.showMoreButton} onPress={() => handleShowMore(category)}>
+                      <PressableScale style={styles.showMoreButton} onPress={() => handleShowMore(category)}>
                         <Text style={styles.showMoreText}>Show More Products</Text>
                         <Ionicons name="chevron-forward" size={20} color="#000" />
-                      </TouchableOpacity>
+                      </PressableScale>
                     )}
                   </View>
                 )}
@@ -321,6 +311,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 3,
     elevation: 2,
+  },
+  productCardPressed: {
+    transform: [{ scale: 0.985 }],
+    opacity: 0.96,
   },
   productImage: {
     width: "100%",

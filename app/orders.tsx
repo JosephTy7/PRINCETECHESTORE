@@ -1,9 +1,13 @@
 "use client"
 
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from "react-native"
+import { useAuth } from "@/contexts/auth-context"
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
+import { fetchOrders } from "@/store/slices/ordersSlice"
 import { Ionicons } from "@expo/vector-icons"
 import { router } from "expo-router"
-import { useOrders } from "@/contexts/orders-context"
+import { useEffect } from "react"
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 
 const STATUS_COLORS = {
   pending: "#FFB800",
@@ -20,25 +24,92 @@ const STATUS_LABELS = {
 }
 
 export default function OrdersScreen() {
-  const { orders } = useOrders()
+  const { user: ctxUser } = useAuth()
+  const reduxUser = useAppSelector((s) => s.auth.user)
+  const dispatch = useAppDispatch()
+  const orders = useAppSelector((s) => s.orders.orders)
+  const loading = useAppSelector((s) => s.orders.loading)
+  const error = useAppSelector((s) => s.orders.error)
 
-  if (orders.length === 0) {
+  // Use Redux user if available, otherwise fall back to context user
+  const user = reduxUser || ctxUser
+
+  useEffect(() => {
+    if (user) {
+      dispatch(fetchOrders())
+    }
+  }, [dispatch, user])
+
+  if (!user) {
     return (
-      <View style={styles.emptyContainer}>
-        <Ionicons name="receipt-outline" size={80} color="#ccc" />
-        <Text style={styles.emptyTitle}>No orders yet</Text>
-        <Text style={styles.emptySubtitle}>Start shopping to see your orders here</Text>
-        <TouchableOpacity style={styles.shopButton} onPress={() => router.push("/(tabs)")}>
-          <Text style={styles.shopButtonText}>Start Shopping</Text>
-        </TouchableOpacity>
-      </View>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loginContainer}>
+          <Ionicons name="person-circle-outline" size={80} color="#ccc" />
+          <Text style={styles.loginTitle}>Login to view your orders</Text>
+          <Text style={styles.loginSubtitle}>Access your order history and track shipments</Text>
+          <TouchableOpacity style={styles.loginButton} onPress={() => router.push("/(auth)/login")}>
+            <Text style={styles.loginButtonText}>Login</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.registerButton} onPress={() => router.push("/(auth)/register")}>
+            <Text style={styles.registerButtonText}>Create Account</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    )
+  }
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="receipt-outline" size={80} color="#ccc" />
+          <Text style={styles.emptyTitle}>Loading orders...</Text>
+        </View>
+      </SafeAreaView>
+    )
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="alert-circle-outline" size={80} color="#ccc" />
+          <Text style={styles.emptyTitle}>Failed to load orders</Text>
+          <Text style={styles.emptySubtitle}>{error}</Text>
+          <TouchableOpacity style={styles.loginButton} onPress={() => dispatch(fetchOrders())}>
+            <Text style={styles.loginButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    )
+  }
+
+  if (!orders || orders.length === 0) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="receipt-outline" size={80} color="#ccc" />
+          <Text style={styles.emptyTitle}>No orders yet</Text>
+          <Text style={styles.emptySubtitle}>Start shopping to see your orders here</Text>
+          <TouchableOpacity style={styles.shopButton} onPress={() => router.push("/(tabs)")}>
+            <Text style={styles.shopButtonText}>Start Shopping</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
     )
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="#000" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>My Orders</Text>
+        <View style={styles.headerSpacer} />
+      </View>
       <FlatList
-        data={orders}
+        data={orders || []}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
@@ -50,22 +121,22 @@ export default function OrdersScreen() {
               </View>
             </View>
 
-            <Text style={styles.orderDate}>{new Date(item.createdAt).toLocaleDateString()}</Text>
+            <Text style={styles.orderDate}>{new Date(item.created_at).toLocaleDateString()}</Text>
 
             <View style={styles.orderItems}>
-              <Text style={styles.itemsLabel}>{item.items.length} items</Text>
+              <Text style={styles.itemsLabel}>{item.items?.length || 0} items</Text>
               <Text style={styles.itemsPreview}>
                 {item.items
-                  .slice(0, 2)
-                  .map((i) => i.product.name)
-                  .join(", ")}
-                {item.items.length > 2 && "..."}
+                  ?.slice(0, 2)
+                  ?.map((i) => i.product?.name || i.product_name)
+                  ?.join(", ")}
+                {(item.items?.length || 0) > 2 && "..."}
               </Text>
             </View>
 
             <View style={styles.orderFooter}>
               <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>K{item.total.toFixed(2)}</Text>
+              <Text style={styles.totalValue}>K{parseFloat(item.total as string).toFixed(2)}</Text>
             </View>
 
             <View style={styles.orderActions}>
@@ -77,7 +148,7 @@ export default function OrdersScreen() {
           </TouchableOpacity>
         )}
       />
-    </View>
+    </SafeAreaView>
   )
 }
 
@@ -85,6 +156,31 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f8f8",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
+  },
+  backButton: {
+    padding: 8,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+    flex: 1,
+    textAlign: "center",
+  },
+  headerSpacer: {
+    width: 40,
+  },
+  list: {
+    padding: 16,
   },
   emptyContainer: {
     flex: 1,
@@ -200,5 +296,49 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: "#000",
+  },
+  loginContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  loginTitle: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "#000",
+    marginTop: 20,
+    marginBottom: 10,
+    textAlign: "center",
+  },
+  loginSubtitle: {
+    fontSize: 16,
+    color: "#666",
+    textAlign: "center",
+    marginBottom: 30,
+  },
+  loginButton: {
+    backgroundColor: "#000",
+    paddingHorizontal: 40,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginBottom: 15,
+  },
+  loginButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  registerButton: {
+    borderWidth: 1,
+    borderColor: "#000",
+    paddingHorizontal: 40,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  registerButtonText: {
+    color: "#000",
+    fontSize: 16,
+    fontWeight: "600",
   },
 })

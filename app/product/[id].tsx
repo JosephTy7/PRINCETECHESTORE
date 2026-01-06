@@ -1,9 +1,10 @@
 "use client"
 
+import { useAuth } from "@/contexts/auth-context"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { addToCart as addToCartThunk, fetchCart } from "@/store/slices/cartSlice"
 import { fetchProductById } from "@/store/slices/productsSlice"
-import { addToWishlist, removeFromWishlist } from "@/store/slices/wishlistSlice"
+import { addToWishlistAPI, fetchWishlist, removeFromWishlistAPI } from "@/store/slices/wishlistSlice"
 import { Ionicons } from "@expo/vector-icons"
 import { router, useLocalSearchParams } from "expo-router"
 import { useEffect, useState } from "react"
@@ -19,6 +20,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 
 const { width } = Dimensions.get("window")
 
@@ -31,7 +33,9 @@ export default function ProductDetailsScreen() {
   const productError = useAppSelector((s) => s.products.error)
   const cart = useAppSelector((s) => s.cart.cart)
   const wishlist = useAppSelector((s) => s.wishlist.items)
-  const user = useAppSelector((s) => s.auth.user)
+  const reduxUser = useAppSelector((s) => s.auth.user)
+  const { user: ctxUser } = useAuth()
+  const user = reduxUser || ctxUser
 
   const [quantity, setQuantity] = useState(1)
   const [showReviewForm, setShowReviewForm] = useState(false)
@@ -46,8 +50,13 @@ export default function ProductDetailsScreen() {
 
       // fetch cart for add-to-cart operations
       dispatch(fetchCart()).catch((err: any) => console.warn('[ProductDetails] fetchCart error', err))
+
+      // fetch wishlist if user is logged in
+      if (user) {
+        dispatch(fetchWishlist()).catch((err: any) => console.warn('[ProductDetails] fetchWishlist error', err))
+      }
     }
-  }, [dispatch, productId])
+  }, [dispatch, productId, user])
 
   const product = selectedProduct
 
@@ -91,11 +100,23 @@ export default function ProductDetailsScreen() {
     router.push('/cart')
   }
 
-  const handleWishlistToggle = () => {
-    if (inWishlist) {
-      dispatch(removeFromWishlist(product.id))
-    } else {
-      dispatch(addToWishlist(product.id))
+  const handleWishlistToggle = async () => {
+    if (!user) {
+      Alert.alert('Login Required', 'Please login to manage your wishlist', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Login', onPress: () => router.push('/(auth)/login') },
+      ])
+      return
+    }
+
+    try {
+      if (inWishlist) {
+        await dispatch(removeFromWishlistAPI(product.id)).unwrap()
+      } else {
+        await dispatch(addToWishlistAPI(product.id)).unwrap()
+      }
+    } catch (error: any) {
+      Alert.alert('Error', error || 'Failed to update wishlist')
     }
   }
 
@@ -107,7 +128,7 @@ export default function ProductDetailsScreen() {
     })
   }
 
-  const handleSubmitReview = () => {
+  const handleSubmitReview = async () => {
     if (!user) {
       Alert.alert('Login Required', 'Please login to submit a review', [
         { text: 'Cancel', style: 'cancel' },
@@ -116,19 +137,54 @@ export default function ProductDetailsScreen() {
       return
     }
 
+    if (!product || !product.id) {
+      Alert.alert('Error', 'Product information not available')
+      return
+    }
+
     if (!reviewComment.trim()) {
       Alert.alert('Error', 'Please write a review comment')
       return
     }
 
-    Alert.alert('Success', 'Your review has been submitted!')
-    setShowReviewForm(false)
-    setReviewComment('')
-    setReviewRating(5)
+    try {
+      const productId = Number(product.id);
+      if (isNaN(productId)) {
+        throw new Error('Invalid product ID');
+      }
+      console.log('Submitting review:', { productId, rating: reviewRating, comment: reviewComment });
+      await dispatch(submitReview({
+        productId,
+        rating: reviewRating,
+        comment: reviewComment,
+      })).unwrap()
+      
+      // Reset form state
+      setShowReviewForm(false)
+      setReviewComment('')
+      setReviewRating(5)
+      
+      // Show success message after a short delay
+      setTimeout(() => {
+        Alert.alert('Success', 'Your review has been submitted!')
+      }, 100)
+    } catch (error: any) {
+      console.error('Review submission failed:', error);
+      setTimeout(() => {
+        Alert.alert('Error', typeof error === 'string' ? error : (error?.message || 'Failed to submit review'))
+      }, 100)
+    }
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="#000" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Product Details</Text>
+        <View style={styles.headerSpacer} />
+      </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
         {/* Product Image */}
         <View style={styles.imageContainer}>
@@ -163,28 +219,6 @@ export default function ProductDetailsScreen() {
           <View style={styles.priceContainer}>
             <Text style={styles.price}>K{product.price}</Text>
             {product.originalPrice && <Text style={styles.originalPrice}>K{product.originalPrice}</Text>}
-          </View>
-
-          {/* Seller Info */}
-          <View style={styles.sellerCard}>
-            <View style={styles.sellerHeader}>
-              <Text style={styles.sellerLabel}>Sold by</Text>
-              {product.seller?.verified && (
-                <View style={styles.verifiedBadge}>
-                  <Ionicons name="checkmark-circle" size={16} color="#4CAF50" />
-                  <Text style={styles.verifiedText}>Verified</Text>
-                </View>
-              )}
-            </View>
-            <Text style={styles.sellerName}>{product.seller?.name ?? 'Seller'}</Text>
-            <View style={styles.sellerRating}>
-              <Ionicons name="star" size={14} color="#FFB800" />
-              <Text style={styles.sellerRatingText}>{product.seller?.rating ?? 'N/A'} seller rating</Text>
-            </View>
-            <TouchableOpacity style={styles.whatsappButton} onPress={handleContactSeller}>
-              <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
-              <Text style={styles.whatsappText}>Ask Seller</Text>
-            </TouchableOpacity>
           </View>
 
           {/* Description */}
@@ -311,7 +345,7 @@ export default function ProductDetailsScreen() {
           <Text style={styles.buyNowText}>Buy Now</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   )
 }
 
@@ -319,6 +353,28 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
+  },
+  backButton: {
+    padding: 8,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+    flex: 1,
+    textAlign: "center",
+  },
+  headerSpacer: {
+    width: 40,
   },
   errorContainer: {
     flex: 1,
@@ -424,62 +480,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: "#999",
     textDecorationLine: "line-through",
-  },
-  sellerCard: {
-    backgroundColor: "#f8f8f8",
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 20,
-  },
-  sellerHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  sellerLabel: {
-    fontSize: 12,
-    color: "#666",
-  },
-  verifiedBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  verifiedText: {
-    fontSize: 12,
-    color: "#4CAF50",
-    fontWeight: "600",
-  },
-  sellerName: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#000",
-    marginBottom: 4,
-  },
-  sellerRating: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginBottom: 12,
-  },
-  sellerRatingText: {
-    fontSize: 12,
-    color: "#666",
-  },
-  whatsappButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#fff",
-    padding: 12,
-    borderRadius: 8,
-    gap: 8,
-  },
-  whatsappText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#25D366",
   },
   section: {
     marginBottom: 20,
