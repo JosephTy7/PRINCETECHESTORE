@@ -5,7 +5,7 @@ import Constants from 'expo-constants';
 // Resolve API base URL from multiple sources: runtime env, expo config extra, or sensible local default.
 const envUrl = process.env.EXPO_PUBLIC_API_URL
 const expoExtraUrl = (Constants.expoConfig && (Constants.expoConfig.extra as any)?.EXPO_PUBLIC_API_URL) || (Constants.manifest && (Constants.manifest.extra as any)?.EXPO_PUBLIC_API_URL)
-const DEFAULT_LOCAL = 'https://98a839253e2b.ngrok-free.app/api/test/v1/'
+const DEFAULT_LOCAL = 'https://princetechinn.com/api/test/v1/'
 
 const API_BASE_URL = envUrl || expoExtraUrl || DEFAULT_LOCAL
 

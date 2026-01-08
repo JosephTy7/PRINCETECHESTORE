@@ -11,16 +11,16 @@ import * as Haptics from "expo-haptics"
 import { router } from "expo-router"
 import React, { useRef, useState } from "react"
 import {
-  Alert,
-  Animated,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    Animated,
+    Image,
+    Modal,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native"
 
 interface ProductCardProps {
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 6,
     gap: 4,
-    paddingHorizontal: 12,a
+    paddingHorizontal: 12,
   },
   addButtonText: {
     color: "#fff",

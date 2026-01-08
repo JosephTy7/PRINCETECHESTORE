@@ -97,13 +97,13 @@ export default function HomeScreen() {
 
         {/* Categories Grid with Product Images */}
         <View style={styles.categoriesGrid}>
-          {Array.from(new Set(products.map((p) => p.category))).sort().map((category) => {
+          {Array.from(new Set(products.map((p) => p.category))).sort().map((category, index) => {
             const categoryProducts = products.filter((p) => p.category === category)
             const firstProduct = categoryProducts[0]
             const subcategories = createSubcategories(categoryProducts)
 
             return (
-              <View key={category} style={styles.categorySection}>
+              <View key={index} style={styles.categorySection}>
                 {/* Category Header with Image Background */}
                 <PressableScale
                   onPress={() => handleCategoryPress(category)}
