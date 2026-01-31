@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { createOrder } from "@/store/slices/ordersSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router } from "expo-router"
-import { useState } from "react"
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { createOrder } from "@/store/slices/ordersSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useState } from "react";
 import {
     Alert,
     KeyboardAvoidingView,
@@ -15,7 +15,7 @@ import {
     TextInput,
     TouchableOpacity,
     View,
-} from "react-native"
+} from "react-native";
 
 const PAYMENT_METHODS = [
   { id: "card", name: "Credit/Debit Card", icon: "card-outline" },
@@ -24,59 +24,62 @@ const PAYMENT_METHODS = [
   { id: "airtel", name: "Airtel Money", icon: "phone-portrait-outline" },
   { id: "zamtel", name: "Zamtel Kwacha", icon: "phone-portrait-outline" },
   { id: "cod", name: "Cash on Delivery", icon: "cash-outline" },
-]
+];
 
 export default function CheckoutScreen() {
-  const cart = useAppSelector((s) => s.cart.cart)
-  const items = cart?.items || []
-  const totalPrice = items.reduce((sum, it) => (Number(it.price) || 0) * (Number(it.quantity) || 0) + sum, 0)
-  const dispatch = useAppDispatch()
-  const orderLoading = useAppSelector((s) => s.orders.loading)
+  const cart = useAppSelector((s) => s.cart.cart);
+  const items = cart?.items || [];
+  const totalPrice = items.reduce(
+    (sum, it) => (Number(it.price) || 0) * (Number(it.quantity) || 0) + sum,
+    0,
+  );
+  const dispatch = useAppDispatch();
+  const orderLoading = useAppSelector((s) => s.orders.loading);
 
-  const [firstName, setFirstName] = useState("")
-  const [lastName, setLastName] = useState("")
-  const [phone, setPhone] = useState("")
-  const [address, setAddress] = useState("")
-  const [landmark, setLandmark] = useState("")
-  const [selectedPayment, setSelectedPayment] = useState("cod")
-  const [promoCode, setPromoCode] = useState("")
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [landmark, setLandmark] = useState("");
+  const [selectedPayment, setSelectedPayment] = useState("cod");
+  const [promoCode, setPromoCode] = useState("");
 
-  const [cardNumber, setCardNumber] = useState("")
-  const [cardExpiry, setCardExpiry] = useState("")
-  const [cardCVV, setCardCVV] = useState("")
-  const [cardName, setCardName] = useState("")
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCVV, setCardCVV] = useState("");
+  const [cardName, setCardName] = useState("");
 
-  const [bankName, setBankName] = useState("")
-  const [accountNumber, setAccountNumber] = useState("")
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
 
-  const deliveryFee = 50
-  const total = totalPrice + deliveryFee
+  const deliveryFee = 50;
+  const total = totalPrice + deliveryFee;
 
   const handlePlaceOrder = async () => {
     if (!firstName || !lastName || !phone || !address) {
-      Alert.alert("Error", "Please fill in all required fields")
-      return
+      Alert.alert("Error", "Please fill in all required fields");
+      return;
     }
 
     if (selectedPayment === "card") {
       if (!cardNumber || !cardExpiry || !cardCVV || !cardName) {
-        Alert.alert("Error", "Please fill in all card details")
-        return
+        Alert.alert("Error", "Please fill in all card details");
+        return;
       }
       if (cardNumber.replace(/\s/g, "").length !== 16) {
-        Alert.alert("Error", "Please enter a valid 16-digit card number")
-        return
+        Alert.alert("Error", "Please enter a valid 16-digit card number");
+        return;
       }
       if (cardCVV.length !== 3) {
-        Alert.alert("Error", "Please enter a valid 3-digit CVV")
-        return
+        Alert.alert("Error", "Please enter a valid 3-digit CVV");
+        return;
       }
     }
 
     if (selectedPayment === "bank") {
       if (!bankName || !accountNumber) {
-        Alert.alert("Error", "Please fill in bank transfer details")
-        return
+        Alert.alert("Error", "Please fill in bank transfer details");
+        return;
       }
     }
 
@@ -91,45 +94,49 @@ export default function CheckoutScreen() {
           })),
           shipping_address: `${address}, ${landmark}`,
           billing_address: `${address}, ${landmark}`,
-        })
-      ).unwrap()
+          payment_method: selectedPayment,
+        }),
+      ).unwrap();
 
-      console.log('Order created:', result)
-      console.log('Cart before clear:', cart)
+      console.log("Order created:", result);
+      console.log("Cart before clear:", cart);
 
       // Clear cart after successful order
       // dispatch(clearCart(cart?.id || 0))  // Endpoint not available
 
-      console.log('Cart not cleared due to missing endpoint')
+      console.log("Cart not cleared due to missing endpoint");
 
       Alert.alert("Order Placed!", "Your order has been placed successfully", [
         {
           text: "Track Order",
           onPress: () => router.replace(`/order/${result.id}`),
         },
-      ])
+      ]);
     } catch (error: any) {
-      Alert.alert("Error", error || "Failed to place order")
+      Alert.alert("Error", error || "Failed to place order");
     }
-  }
+  };
 
   const formatCardNumber = (text: string) => {
-    const cleaned = text.replace(/\s/g, "")
-    const formatted = cleaned.match(/.{1,4}/g)?.join(" ") || cleaned
-    setCardNumber(formatted)
-  }
+    const cleaned = text.replace(/\s/g, "");
+    const formatted = cleaned.match(/.{1,4}/g)?.join(" ") || cleaned;
+    setCardNumber(formatted);
+  };
 
   const formatExpiry = (text: string) => {
-    const cleaned = text.replace(/\D/g, "")
+    const cleaned = text.replace(/\D/g, "");
     if (cleaned.length >= 2) {
-      setCardExpiry(cleaned.slice(0, 2) + "/" + cleaned.slice(2, 4))
+      setCardExpiry(cleaned.slice(0, 2) + "/" + cleaned.slice(2, 4));
     } else {
-      setCardExpiry(cleaned)
+      setCardExpiry(cleaned);
     }
-  }
+  };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.container}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
           {/* Delivery Information */}
@@ -199,15 +206,25 @@ export default function CheckoutScreen() {
             {PAYMENT_METHODS.map((method) => (
               <TouchableOpacity
                 key={method.id}
-                style={[styles.paymentOption, selectedPayment === method.id && styles.paymentOptionActive]}
+                style={[
+                  styles.paymentOption,
+                  selectedPayment === method.id && styles.paymentOptionActive,
+                ]}
                 onPress={() => setSelectedPayment(method.id)}
               >
                 <View style={styles.paymentLeft}>
                   <Ionicons name={method.icon as any} size={24} color="#000" />
                   <Text style={styles.paymentName}>{method.name}</Text>
                 </View>
-                <View style={[styles.radio, selectedPayment === method.id && styles.radioActive]}>
-                  {selectedPayment === method.id && <View style={styles.radioDot} />}
+                <View
+                  style={[
+                    styles.radio,
+                    selectedPayment === method.id && styles.radioActive,
+                  ]}
+                >
+                  {selectedPayment === method.id && (
+                    <View style={styles.radioDot} />
+                  )}
                 </View>
               </TouchableOpacity>
             ))}
@@ -289,9 +306,14 @@ export default function CheckoutScreen() {
                 </View>
 
                 <View style={styles.bankInfo}>
-                  <Ionicons name="information-circle-outline" size={20} color="#666" />
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={20}
+                    color="#666"
+                  />
                   <Text style={styles.bankInfoText}>
-                    You will receive bank details via SMS to complete the transfer
+                    You will receive bank details via SMS to complete the
+                    transfer
                   </Text>
                 </View>
               </View>
@@ -318,20 +340,32 @@ export default function CheckoutScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Order Summary</Text>
 
-              {items.length === 0 ? (
-                <Text style={{ color: '#999', marginBottom: 8 }}>No items in cart.</Text>
-              ) : (
-                <View style={{ marginBottom: 12 }}>
-                  {items.map((item) => (
-                    <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                      <Text style={{ flex: 1, color: '#333' }} numberOfLines={1}>
-                        {item.product_name || `Product ${item.product}`} x{item.quantity}
-                      </Text>
-                      <Text style={{ color: '#000', fontWeight: '500' }}>K{(Number(item.price) * Number(item.quantity)).toFixed(2)}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
+            {items.length === 0 ? (
+              <Text style={{ color: "#999", marginBottom: 8 }}>
+                No items in cart.
+              </Text>
+            ) : (
+              <View style={{ marginBottom: 12 }}>
+                {items.map((item) => (
+                  <View
+                    key={item.id}
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      marginBottom: 4,
+                    }}
+                  >
+                    <Text style={{ flex: 1, color: "#333" }} numberOfLines={1}>
+                      {item.product_name || `Product ${item.product}`} x
+                      {item.quantity}
+                    </Text>
+                    <Text style={{ color: "#000", fontWeight: "500" }}>
+                      K{(Number(item.price) * Number(item.quantity)).toFixed(2)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
 
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Delivery Fee</Text>
@@ -350,12 +384,15 @@ export default function CheckoutScreen() {
 
       {/* Place Order Button */}
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.placeOrderButton} onPress={handlePlaceOrder}>
+        <TouchableOpacity
+          style={styles.placeOrderButton}
+          onPress={handlePlaceOrder}
+        >
           <Text style={styles.placeOrderText}>Place Order</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -539,4 +576,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-})
+});

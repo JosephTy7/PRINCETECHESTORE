@@ -1,5 +1,5 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { apiClient } from '../../services/api/client';
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { apiClient } from "../../services/api/client";
 
 export interface OrderItem {
   id: number;
@@ -17,9 +17,10 @@ export interface Order {
   user: number | string;
   items: OrderItem[];
   total: number | string;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled";
   shipping_address?: string;
   billing_address?: string;
+  payment_method?: string;
   created_at: string;
   updated_at: string;
 }
@@ -42,13 +43,12 @@ const initialState: OrdersState = {
 
 // Get all orders
 export const fetchOrders = createAsyncThunk(
-  'orders/fetchOrders',
+  "orders/fetchOrders",
   async (params?: { page?: number; status?: string }, { rejectWithValue }) => {
     try {
-      const response = await apiClient.get<Order[] | { results: Order[]; count: number }>(
-        '/orders/',
-        { params: { page: 1, ...params } }
-      );
+      const response = await apiClient.get<
+        Order[] | { results: Order[]; count: number }
+      >("/orders/", { params: { page: 1, ...params } });
       // Handle both direct array and paginated response
       if (Array.isArray(response)) {
         return { results: response, count: response.length };
@@ -56,99 +56,127 @@ export const fetchOrders = createAsyncThunk(
         return response;
       }
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch orders');
+      return rejectWithValue(error.message || "Failed to fetch orders");
     }
-  }
+  },
 );
 
 // Get order count
 export const fetchOrderCount = createAsyncThunk(
-  'orders/fetchOrderCount',
+  "orders/fetchOrderCount",
   async (_, { rejectWithValue }) => {
     try {
-      const response = await apiClient.get<{ total_orders: number }>('/orders/count/');
+      const response = await apiClient.get<{ total_orders: number }>(
+        "/orders/count/",
+      );
       return response.total_orders;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch order count');
+      return rejectWithValue(error.message || "Failed to fetch order count");
     }
-  }
+  },
 );
 
 // Get single order
 export const fetchOrderById = createAsyncThunk(
-  'orders/fetchOrderById',
+  "orders/fetchOrderById",
   async (id: number, { rejectWithValue }) => {
     try {
       const order = await apiClient.get<Order>(`/orders/${id}/`);
       return order;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch order');
+      return rejectWithValue(error.message || "Failed to fetch order");
     }
-  }
+  },
 );
 
 // Create order
 export const createOrder = createAsyncThunk(
-  'orders/createOrder',
+  "orders/createOrder",
   async (
-    data: { items: { product: number; quantity: number }[]; shipping_address?: string },
-    { rejectWithValue }
+    data: {
+      items: {
+        product_id?: number;
+        product?: number;
+        quantity: number;
+        unit_price?: number | string;
+        unit_type?: string;
+      }[];
+      shipping_address?: string;
+      billing_address?: string;
+      payment_method?: string;
+    },
+    { rejectWithValue },
   ) => {
     try {
-      const order = await apiClient.post<Order>('/orders/', data);
+      // Map the items to match backend expectations
+      const mappedItems = data.items.map((item) => ({
+        product: item.product_id || item.product,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        unit_type: item.unit_type,
+      }));
+
+      const orderData = {
+        items: mappedItems,
+        shipping_address: data.shipping_address,
+        billing_address: data.billing_address,
+        payment_method: data.payment_method,
+      };
+
+      const order = await apiClient.post<Order>("/orders/", orderData);
       return order;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to create order');
+      return rejectWithValue(error.message || "Failed to create order");
     }
-  }
+  },
 );
 
 // Update order
 export const updateOrder = createAsyncThunk(
-  'orders/updateOrder',
+  "orders/updateOrder",
   async (
     { id, data }: { id: number; data: Partial<Order> },
-    { rejectWithValue }
+    { rejectWithValue },
   ) => {
     try {
       const order = await apiClient.patch<Order>(`/orders/${id}/`, data);
       return order;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to update order');
+      return rejectWithValue(error.message || "Failed to update order");
     }
-  }
+  },
 );
 
 // Cancel order
 export const cancelOrder = createAsyncThunk(
-  'orders/cancelOrder',
+  "orders/cancelOrder",
   async (id: number, { rejectWithValue }) => {
     try {
       const order = await apiClient.patch<Order>(`/orders/${id}/`, {
-        status: 'cancelled',
+        status: "cancelled",
       });
       return order;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to cancel order');
+      return rejectWithValue(error.message || "Failed to cancel order");
     }
-  }
+  },
 );
 
 // Delete order
 export const deleteOrder = createAsyncThunk(
-  'orders/deleteOrder',
+  "orders/deleteOrder",
   async (id: number, { rejectWithValue }) => {
     try {
       await apiClient.delete(`/orders/${id}/`);
       return id;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to delete order');
+      return rejectWithValue(error.message || "Failed to delete order");
     }
-  }
+  },
 );
 
 const ordersSlice = createSlice({
-  name: 'orders',
+  name: "orders",
   initialState,
   reducers: {
     clearError: (state) => {

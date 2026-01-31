@@ -1,15 +1,19 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import axios, { AxiosError, AxiosInstance } from 'axios';
-import Constants from 'expo-constants';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import axios, { AxiosError, AxiosInstance } from "axios";
+import Constants from "expo-constants";
 
 // Resolve API base URL from multiple sources: runtime env, expo config extra, or sensible local default.
-const envUrl = process.env.EXPO_PUBLIC_API_URL
-const expoExtraUrl = (Constants.expoConfig && (Constants.expoConfig.extra as any)?.EXPO_PUBLIC_API_URL) || (Constants.manifest && (Constants.manifest.extra as any)?.EXPO_PUBLIC_API_URL)
-const DEFAULT_LOCAL = 'https://princetechinn.com/api/test/v1/'
+const envUrl = process.env.EXPO_PUBLIC_API_URL;
+const expoExtraUrl =
+  (Constants.expoConfig &&
+    (Constants.expoConfig.extra as any)?.EXPO_PUBLIC_API_URL) ||
+  (Constants.manifest &&
+    (Constants.manifest.extra as any)?.EXPO_PUBLIC_API_URL);
+const DEFAULT_LOCAL = "https://princetechinn.com/api/test/v1/";
 
-const API_BASE_URL = envUrl || expoExtraUrl || DEFAULT_LOCAL
+const API_BASE_URL = envUrl || expoExtraUrl || DEFAULT_LOCAL;
 
-console.log('[ApiClient] Using API base URL:', API_BASE_URL)
+console.log("[ApiClient] Using API base URL:", API_BASE_URL);
 
 interface ApiError {
   message: string;
@@ -25,7 +29,7 @@ class ApiClient {
       baseURL: API_BASE_URL,
       timeout: 10000,
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
     });
 
@@ -33,23 +37,26 @@ class ApiClient {
     this.client.interceptors.request.use(
       async (config) => {
         try {
-          const token = await AsyncStorage.getItem('access_token');
+          const token = await AsyncStorage.getItem("access_token");
           // ensure headers object exists before assigning
           config.headers = config.headers || {};
           if (token) {
             config.headers.Authorization = `Bearer ${token}`;
             // also set default for subsequent requests
             this.client.defaults.headers.common.Authorization = `Bearer ${token}`;
-            console.debug('[ApiClient] Attached access token to request');
+            console.debug("[ApiClient] Attached access token to request");
           } else {
-            console.debug('[ApiClient] No access token available for request');
+            console.debug(
+              "[ApiClient] No access token available for request to",
+              config.url,
+            );
           }
         } catch (error) {
-          console.error('Error retrieving token:', error);
+          console.error("Error retrieving token:", error);
         }
         return config;
       },
-      (error) => Promise.reject(error)
+      (error) => Promise.reject(error),
     );
 
     // Response interceptor to handle token refresh
@@ -62,26 +69,26 @@ class ApiClient {
           originalRequest._retry = true;
 
           try {
-            const refreshToken = await AsyncStorage.getItem('refresh_token');
+            const refreshToken = await AsyncStorage.getItem("refresh_token");
             if (refreshToken) {
               const response = await axios.post(`${API_BASE_URL}/refresh/`, {
                 refresh: refreshToken,
               });
 
-              await AsyncStorage.setItem('access_token', response.data.access);
+              await AsyncStorage.setItem("access_token", response.data.access);
               this.client.defaults.headers.common.Authorization = `Bearer ${response.data.access}`;
 
               return this.client(originalRequest);
             }
           } catch (refreshError) {
-            await AsyncStorage.removeItem('access_token');
-            await AsyncStorage.removeItem('refresh_token');
+            await AsyncStorage.removeItem("access_token");
+            await AsyncStorage.removeItem("refresh_token");
             // Trigger logout logic here if needed
           }
         }
 
         return Promise.reject(error);
-      }
+      },
     );
   }
 
@@ -89,7 +96,7 @@ class ApiClient {
     method: string,
     url: string,
     data?: any,
-    config?: any
+    config?: any,
   ): Promise<T> {
     try {
       const response = await this.client.request<T>({
@@ -108,7 +115,7 @@ class ApiClient {
     if (error.response) {
       const errorData = error.response.data;
       // Log detailed error for debugging
-      console.error('[ApiClient Error]', {
+      console.error("[ApiClient Error]", {
         status: error.response.status,
         url: error.config?.url,
         method: error.config?.method,
@@ -121,34 +128,34 @@ class ApiClient {
       };
     } else if (error.request) {
       return {
-        message: 'No response from server',
+        message: "No response from server",
         status: 0,
       };
     }
     return {
-      message: error.message || 'An error occurred',
+      message: error.message || "An error occurred",
       status: 0,
     };
   }
 
   get<T = any>(url: string, config?: any): Promise<T> {
-    return this.request('GET', url, undefined, config);
+    return this.request("GET", url, undefined, config);
   }
 
   post<T = any>(url: string, data?: any, config?: any): Promise<T> {
-    return this.request('POST', url, data, config);
+    return this.request("POST", url, data, config);
   }
 
   put<T = any>(url: string, data?: any, config?: any): Promise<T> {
-    return this.request('PUT', url, data, config);
+    return this.request("PUT", url, data, config);
   }
 
   patch<T = any>(url: string, data?: any, config?: any): Promise<T> {
-    return this.request('PATCH', url, data, config);
+    return this.request("PATCH", url, data, config);
   }
 
   delete<T = any>(url: string, config?: any): Promise<T> {
-    return this.request('DELETE', url, undefined, config);
+    return this.request("DELETE", url, undefined, config);
   }
 }
 

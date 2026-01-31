@@ -1,14 +1,21 @@
-"use client"
+"use client";
 
-import { useAuth } from "@/contexts/auth-context"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { addToCart as addToCartThunk, fetchCart } from "@/store/slices/cartSlice"
-import { fetchProductById } from "@/store/slices/productsSlice"
-import { submitReview } from "@/store/slices/reviewsSlice"
-import { addToWishlistAPI, fetchWishlist, removeFromWishlistAPI } from "@/store/slices/wishlistSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router, useLocalSearchParams } from "expo-router"
-import { useEffect, useState } from "react"
+import { useAuth } from "@/contexts/auth-context";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+    addToCart as addToCartThunk,
+    fetchCart,
+} from "@/store/slices/cartSlice";
+import { fetchProductById } from "@/store/slices/productsSlice";
+import { submitReview } from "@/store/slices/reviewsSlice";
+import {
+    addToWishlistAPI,
+    fetchWishlist,
+    removeFromWishlistAPI,
+} from "@/store/slices/wishlistSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import {
     Alert,
     Dimensions,
@@ -20,53 +27,59 @@ import {
     TextInput,
     TouchableOpacity,
     View,
-} from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-const { width } = Dimensions.get("window")
+const { width } = Dimensions.get("window");
 
 export default function ProductDetailsScreen() {
-  const { id } = useLocalSearchParams()
-  const dispatch = useAppDispatch()
-  const productId = typeof id === 'string' ? parseInt(id, 10) : Number(id)
-  const selectedProduct = useAppSelector((s) => s.products.selectedProduct)
-  const loading = useAppSelector((s) => s.products.loading)
-  const productError = useAppSelector((s) => s.products.error)
-  const cart = useAppSelector((s) => s.cart.cart)
-  const wishlist = useAppSelector((s) => s.wishlist.items)
-  const reduxUser = useAppSelector((s) => s.auth.user)
-  const { user: ctxUser } = useAuth()
-  const user = reduxUser || ctxUser
+  const { id } = useLocalSearchParams();
+  const dispatch = useAppDispatch();
+  const productId = typeof id === "string" ? parseInt(id, 10) : Number(id);
+  const selectedProduct = useAppSelector((s) => s.products.selectedProduct);
+  const loading = useAppSelector((s) => s.products.loading);
+  const productError = useAppSelector((s) => s.products.error);
+  const cart = useAppSelector((s) => s.cart.cart);
+  const wishlist = useAppSelector((s) => s.wishlist.items);
+  const reduxUser = useAppSelector((s) => s.auth.user);
+  const { user: ctxUser } = useAuth();
+  const user = reduxUser || ctxUser;
 
-  const [quantity, setQuantity] = useState(1)
-  const [showReviewForm, setShowReviewForm] = useState(false)
-  const [reviewRating, setReviewRating] = useState(5)
-  const [reviewComment, setReviewComment] = useState("")
+  const [quantity, setQuantity] = useState(1);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
 
   useEffect(() => {
     if (productId) {
       dispatch(fetchProductById(productId))
         .unwrap()
-        .catch((err: any) => console.warn('[ProductDetails] fetchProductById error', err))
+        .catch((err: any) =>
+          console.warn("[ProductDetails] fetchProductById error", err),
+        );
 
-      // fetch cart for add-to-cart operations
-      dispatch(fetchCart()).catch((err: any) => console.warn('[ProductDetails] fetchCart error', err))
-
-      // fetch wishlist if user is logged in
+      // fetch cart for add-to-cart operations only if user is authenticated
       if (user) {
-        dispatch(fetchWishlist()).catch((err: any) => console.warn('[ProductDetails] fetchWishlist error', err))
+        dispatch(fetchCart()).catch((err: any) =>
+          console.warn("[ProductDetails] fetchCart error", err),
+        );
+
+        // fetch wishlist if user is logged in
+        dispatch(fetchWishlist()).catch((err: any) =>
+          console.warn("[ProductDetails] fetchWishlist error", err),
+        );
       }
     }
-  }, [dispatch, productId, user])
+  }, [dispatch, productId, user]);
 
-  const product = selectedProduct
+  const product = selectedProduct;
 
   if (loading) {
     return (
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>Loading product...</Text>
       </View>
-    )
+    );
   }
 
   if (!product) {
@@ -74,124 +87,173 @@ export default function ProductDetailsScreen() {
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>Product not found</Text>
       </View>
-    )
+    );
   }
 
-  const inWishlist = wishlist.includes(product.id)
+  const inWishlist = wishlist.includes(product.id);
 
   const handleAddToCart = async () => {
+    if (!user) {
+      Alert.alert("Login Required", "Please login to add items to cart", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Login", onPress: () => router.push("/(auth)/login") },
+      ]);
+      return;
+    }
+
     if (!cart) {
-      Alert.alert('Error', 'No cart available')
-      return
+      Alert.alert("Error", "No cart available");
+      return;
     }
 
     try {
-      await dispatch(addToCartThunk({ cartId: cart.id, product: product.id, quantity, unitPrice: product.price })).unwrap()
-      Alert.alert('Success', `${product.name} added to cart!`, [
-        { text: 'Continue Shopping', onPress: () => router.back() },
-        { text: 'View Cart', onPress: () => router.push('/cart') },
-      ])
+      await dispatch(
+        addToCartThunk({
+          cartId: cart.id,
+          product: product.id,
+          quantity,
+          unitPrice: product.price,
+        }),
+      ).unwrap();
+      Alert.alert("Success", `${product.name} added to cart!`, [
+        { text: "Continue Shopping", onPress: () => router.back() },
+        { text: "View Cart", onPress: () => router.push("/cart") },
+      ]);
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to add to cart')
+      Alert.alert("Error", err?.message || "Failed to add to cart");
     }
-  }
+  };
 
   const handleBuyNow = async () => {
-    await handleAddToCart()
-    router.push('/cart')
-  }
+    await handleAddToCart();
+    router.push("/cart");
+  };
 
   const handleWishlistToggle = async () => {
     if (!user) {
-      Alert.alert('Login Required', 'Please login to manage your wishlist', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Login', onPress: () => router.push('/(auth)/login') },
-      ])
-      return
+      Alert.alert("Login Required", "Please login to manage your wishlist", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Login", onPress: () => router.push("/(auth)/login") },
+      ]);
+      return;
     }
 
     try {
       if (inWishlist) {
-        await dispatch(removeFromWishlistAPI(product.id)).unwrap()
+        await dispatch(removeFromWishlistAPI(product.id)).unwrap();
       } else {
-        await dispatch(addToWishlistAPI(product.id)).unwrap()
+        await dispatch(addToWishlistAPI(product.id)).unwrap();
       }
     } catch (error: any) {
-      Alert.alert('Error', error || 'Failed to update wishlist')
+      Alert.alert("Error", error || "Failed to update wishlist");
     }
-  }
+  };
 
   const handleContactSeller = () => {
-    const message = `Hi, I'm interested in ${product.name}`
-    const whatsappUrl = `whatsapp://send?text=${encodeURIComponent(message)}`
+    const message = `Hi, I'm interested in ${product.name}`;
+    const whatsappUrl = `whatsapp://send?text=${encodeURIComponent(message)}`;
     Linking.openURL(whatsappUrl).catch(() => {
-      Alert.alert('Error', 'WhatsApp is not installed on your device')
-    })
-  }
+      Alert.alert("Error", "WhatsApp is not installed on your device");
+    });
+  };
 
   const handleSubmitReview = async () => {
     if (!user) {
-      Alert.alert('Login Required', 'Please login to submit a review', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Login', onPress: () => router.push('/(auth)/login') },
-      ])
-      return
+      Alert.alert("Login Required", "Please login to submit a review", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Login", onPress: () => router.push("/(auth)/login") },
+      ]);
+      return;
     }
 
     if (!product || !product.id) {
-      Alert.alert('Error', 'Product information not available')
-      return
+      Alert.alert("Error", "Product information not available");
+      return;
     }
 
     if (!reviewComment.trim()) {
-      Alert.alert('Error', 'Please write a review comment')
-      return
+      Alert.alert("Error", "Please write a review comment");
+      return;
     }
 
     try {
       const productId = Number(product.id);
       if (isNaN(productId)) {
-        throw new Error('Invalid product ID');
+        throw new Error("Invalid product ID");
       }
-      console.log('Submitting review:', { productId, rating: reviewRating, comment: reviewComment });
-      await dispatch(submitReview({
+      console.log("Submitting review:", {
         productId,
         rating: reviewRating,
         comment: reviewComment,
-      })).unwrap()
-      
+      });
+      await dispatch(
+        submitReview({
+          productId,
+          rating: reviewRating,
+          comment: reviewComment,
+        }),
+      ).unwrap();
+
       // Reset form state
-      setShowReviewForm(false)
-      setReviewComment('')
-      setReviewRating(5)
-      
+      setShowReviewForm(false);
+      setReviewComment("");
+      setReviewRating(5);
+
+      // Refetch product to show new review
+      dispatch(fetchProductById(productId));
+
       // Show success message after a short delay
       setTimeout(() => {
-        Alert.alert('Success', 'Your review has been submitted!')
-      }, 100)
+        Alert.alert("Success", "Your review has been submitted!");
+      }, 100);
     } catch (error: any) {
-      console.error('Review submission failed:', error);
+      console.error("Review submission failed:", error);
       setTimeout(() => {
-        Alert.alert('Error', typeof error === 'string' ? error : (error?.message || 'Failed to submit review'))
-      }, 100)
+        Alert.alert(
+          "Error",
+          typeof error === "string"
+            ? error
+            : error?.message || "Failed to submit review",
+        );
+      }, 100);
     }
-  }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Product Details</Text>
         <View style={styles.headerSpacer} />
       </View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 140 }}
+      >
         {/* Product Image */}
         <View style={styles.imageContainer}>
-          <Image source={typeof product.image === "string" ? { uri: product.image } : product.image} style={styles.image} />
-          <TouchableOpacity style={styles.wishlistButton} onPress={handleWishlistToggle}>
-            <Ionicons name={inWishlist ? "heart" : "heart-outline"} size={24} color={inWishlist ? "#ff0000" : "#000"} />
+          <Image
+            source={
+              typeof product.image === "string"
+                ? { uri: product.image }
+                : product.image
+            }
+            style={styles.image}
+          />
+          <TouchableOpacity
+            style={styles.wishlistButton}
+            onPress={handleWishlistToggle}
+          >
+            <Ionicons
+              name={inWishlist ? "heart" : "heart-outline"}
+              size={24}
+              color={inWishlist ? "#ff0000" : "#000"}
+            />
           </TouchableOpacity>
           {/* {product.originalPrice && (
             <View style={styles.discountBadge}>
@@ -211,15 +273,30 @@ export default function ProductDetailsScreen() {
               <Ionicons name="star" size={16} color="#FFB800" />
               <Text style={styles.rating}>{product.rating ?? 0}</Text>
             </View>
-            <Text style={styles.reviews}>({product.total_reviews ?? product.reviews ?? 0} reviews)</Text>
+            <Text style={styles.reviews}>
+              (
+              {product.userReviews?.length ??
+                product.total_reviews ??
+                product.reviews ??
+                0}{" "}
+              reviews)
+            </Text>
             <View style={styles.stockBadge}>
-              <Text style={styles.stockText}>{(product.stock > 0 || product.stock === 0) ? (product.stock > 0 ? 'In Stock' : 'Out of stock') : 'Availability unknown'}</Text>
+              <Text style={styles.stockText}>
+                {product.stock > 0 || product.stock === 0
+                  ? product.stock > 0
+                    ? "In Stock"
+                    : "Out of stock"
+                  : "Availability unknown"}
+              </Text>
             </View>
           </View>
 
           <View style={styles.priceContainer}>
             <Text style={styles.price}>K{product.price}</Text>
-            {product.originalPrice && <Text style={styles.originalPrice}>K{product.originalPrice}</Text>}
+            {product.originalPrice && (
+              <Text style={styles.originalPrice}>K{product.originalPrice}</Text>
+            )}
           </View>
 
           {/* Description */}
@@ -232,11 +309,17 @@ export default function ProductDetailsScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Quantity</Text>
             <View style={styles.quantityContainer}>
-              <TouchableOpacity style={styles.quantityButton} onPress={() => setQuantity(Math.max(1, quantity - 1))}>
+              <TouchableOpacity
+                style={styles.quantityButton}
+                onPress={() => setQuantity(Math.max(1, quantity - 1))}
+              >
                 <Ionicons name="remove" size={20} color="#000" />
               </TouchableOpacity>
               <Text style={styles.quantity}>{quantity}</Text>
-              <TouchableOpacity style={styles.quantityButton} onPress={() => setQuantity(quantity + 1)}>
+              <TouchableOpacity
+                style={styles.quantityButton}
+                onPress={() => setQuantity(quantity + 1)}
+              >
                 <Ionicons name="add" size={20} color="#000" />
               </TouchableOpacity>
             </View>
@@ -245,7 +328,9 @@ export default function ProductDetailsScreen() {
           <View style={styles.section}>
             <View style={styles.reviewsHeader}>
               <Text style={styles.sectionTitle}>Customer Reviews</Text>
-              <TouchableOpacity onPress={() => setShowReviewForm(!showReviewForm)}>
+              <TouchableOpacity
+                onPress={() => setShowReviewForm(!showReviewForm)}
+              >
                 <Text style={styles.writeReviewButton}>Write Review</Text>
               </TouchableOpacity>
             </View>
@@ -256,8 +341,15 @@ export default function ProductDetailsScreen() {
                 <Text style={styles.formLabel}>Your Rating</Text>
                 <View style={styles.ratingSelector}>
                   {[1, 2, 3, 4, 5].map((star) => (
-                    <TouchableOpacity key={star} onPress={() => setReviewRating(star)}>
-                      <Ionicons name={star <= reviewRating ? "star" : "star-outline"} size={32} color="#FFB800" />
+                    <TouchableOpacity
+                      key={star}
+                      onPress={() => setReviewRating(star)}
+                    >
+                      <Ionicons
+                        name={star <= reviewRating ? "star" : "star-outline"}
+                        size={32}
+                        color="#FFB800"
+                      />
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -276,14 +368,17 @@ export default function ProductDetailsScreen() {
                   <TouchableOpacity
                     style={styles.cancelButton}
                     onPress={() => {
-                      setShowReviewForm(false)
-                      setReviewComment("")
-                      setReviewRating(5)
+                      setShowReviewForm(false);
+                      setReviewComment("");
+                      setReviewRating(5);
                     }}
                   >
                     <Text style={styles.cancelButtonText}>Cancel</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.submitButton} onPress={handleSubmitReview}>
+                  <TouchableOpacity
+                    style={styles.submitButton}
+                    onPress={handleSubmitReview}
+                  >
                     <Text style={styles.submitButtonText}>Submit Review</Text>
                   </TouchableOpacity>
                 </View>
@@ -298,11 +393,23 @@ export default function ProductDetailsScreen() {
                     <View style={styles.reviewHeader}>
                       <View style={styles.reviewerInfo}>
                         <View style={styles.avatar}>
-                          <Text style={styles.avatarText}>{review.userName.charAt(0)}</Text>
+                          <Text style={styles.avatarText}>
+                            {(review.userName || review.user || "U")
+                              .charAt(0)
+                              .toUpperCase()}
+                          </Text>
                         </View>
                         <View>
-                          <Text style={styles.reviewerName}>{review.userName}</Text>
-                          <Text style={styles.reviewDate}>{review.createdAt}</Text>
+                          <Text style={styles.reviewerName}>
+                            {review.userName || review.user || "Anonymous"}
+                          </Text>
+                          <Text style={styles.reviewDate}>
+                            {review.createdAt || review.created_at
+                              ? new Date(
+                                  review.createdAt || review.created_at,
+                                ).toLocaleDateString()
+                              : "Just now"}
+                          </Text>
                         </View>
                       </View>
                       <View style={styles.reviewStars}>
@@ -316,11 +423,19 @@ export default function ProductDetailsScreen() {
                         ))}
                       </View>
                     </View>
-                    <Text style={styles.reviewComment}>{review.comment}</Text>
+                    <Text style={styles.reviewComment}>
+                      {review.comment || review.review}
+                    </Text>
                     <View style={styles.reviewFooter}>
                       <TouchableOpacity style={styles.helpfulButton}>
-                        <Ionicons name="thumbs-up-outline" size={16} color="#666" />
-                        <Text style={styles.helpfulText}>Helpful ({review.helpful})</Text>
+                        <Ionicons
+                          name="thumbs-up-outline"
+                          size={16}
+                          color="#666"
+                        />
+                        <Text style={styles.helpfulText}>
+                          Helpful ({review.helpful || 0})
+                        </Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -329,7 +444,9 @@ export default function ProductDetailsScreen() {
             ) : (
               <View style={styles.reviewsPlaceholder}>
                 <Ionicons name="chatbubbles-outline" size={40} color="#ccc" />
-                <Text style={styles.reviewsPlaceholderText}>No reviews yet. Be the first to review!</Text>
+                <Text style={styles.reviewsPlaceholderText}>
+                  No reviews yet. Be the first to review!
+                </Text>
               </View>
             )}
           </View>
@@ -338,7 +455,10 @@ export default function ProductDetailsScreen() {
 
       {/* Bottom Actions */}
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.addToCartButton} onPress={handleAddToCart}>
+        <TouchableOpacity
+          style={styles.addToCartButton}
+          onPress={handleAddToCart}
+        >
           <Ionicons name="cart-outline" size={20} color="#000" />
           <Text style={styles.addToCartText}>Add to Cart</Text>
         </TouchableOpacity>
@@ -347,7 +467,7 @@ export default function ProductDetailsScreen() {
         </TouchableOpacity>
       </View>
     </SafeAreaView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -696,4 +816,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#fff",
   },
-})
+});

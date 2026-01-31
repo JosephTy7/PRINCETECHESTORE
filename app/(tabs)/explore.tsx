@@ -1,29 +1,38 @@
-"use client"
+"use client";
 
-import { ProductCard } from "@/components/product-card"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { fetchProducts } from "@/store/slices/productsSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router, useLocalSearchParams } from "expo-router"
-import { useEffect, useMemo, useState } from "react"
-import { Animated, Dimensions, FlatList, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { ProductCard } from "@/components/product-card";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchProducts } from "@/store/slices/productsSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+    Animated,
+    Dimensions,
+    FlatList,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
-const { width } = Dimensions.get("window")
-const COLUMN_WIDTH = (width - 48) / 3
+const { width } = Dimensions.get("window");
+const COLUMN_WIDTH = (width - 48) / 3;
 
 const SUGGESTED_COMPONENTS = [
   { id: "ram", name: "RAM", icon: "chip" },
   { id: "storage", name: "Storage", icon: "disc" },
   { id: "video-card", name: "Video Card", icon: "flash" },
   { id: "processor", name: "Processor", icon: "cog" },
-]
+];
 
 const SUGGESTED_ACCESSORIES = [
   { id: "acc-mouse", name: "Mouse", icon: "finger-print" },
   { id: "acc-keyboard", name: "Keyboard", icon: "pencil" },
   { id: "acc-headset", name: "Headset", icon: "headset" },
   { id: "acc-cooling", name: "Cooling Paste", icon: "thermometer" },
-]
+];
 
 const SUGGESTED_BRANDS = [
   { id: "hp", name: "HP", icon: "square" },
@@ -32,30 +41,36 @@ const SUGGESTED_BRANDS = [
   { id: "dell", name: "Dell", icon: "square" },
   { id: "asus", name: "ASUS", icon: "square" },
   { id: "acer", name: "Acer", icon: "square" },
-]
+];
 
 export default function ProductsScreen() {
-  const { category, promo } = useLocalSearchParams<{ category: string; promo: string }>()
-  const [searchQuery, setSearchQuery] = useState("")
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const dispatch = useAppDispatch()
-  const products = useAppSelector((s) => s.products.products)
-  const cart = useAppSelector((s) => s.cart.cart)
-  const totalItems = cart?.items?.reduce((sum, it) => sum + (it.quantity || 0), 0) ?? 0
+  const { category, promo } = useLocalSearchParams<{
+    category: string;
+    promo: string;
+  }>();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const dispatch = useAppDispatch();
+  const products = useAppSelector((s) => s.products.products);
+  const cart = useAppSelector((s) => s.cart.cart);
+  const totalItems =
+    cart?.items?.reduce((sum, it) => sum + (it.quantity || 0), 0) ?? 0;
 
   useEffect(() => {
-    dispatch(fetchProducts({ page: 1 }))
-  }, [dispatch])
+    dispatch(fetchProducts({ page: 1 }));
+  }, [dispatch]);
 
   const filteredProducts = useMemo(() => {
     return (products || []).filter((product) => {
-      const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase())
-      const matchesCategory = !category || product.category === category
+      const matchesSearch = product.name
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+      const matchesCategory = !category || product.category === category;
       // TODO: Add promo filtering logic here
-      const matchesPromo = !promo || true // For now, show all products for promo
-      return matchesSearch && matchesCategory && matchesPromo
-    })
-  }, [products, searchQuery, category, promo])
+      const matchesPromo = !promo || true; // For now, show all products for promo
+      return matchesSearch && matchesCategory && matchesPromo;
+    });
+  }, [products, searchQuery, category, promo]);
 
   return (
     <View style={styles.container}>
@@ -74,15 +89,25 @@ export default function ProductsScreen() {
       >
         <Text style={styles.suggestionsTitle}>Components:</Text>
         {SUGGESTED_COMPONENTS.map((item) => (
-          <TouchableOpacity key={item.id} style={styles.suggestionTag} onPress={() => setSearchQuery(item.name)}>
+          <TouchableOpacity
+            key={item.id}
+            style={styles.suggestionTag}
+            onPress={() => setSearchQuery(item.name)}
+          >
             <Ionicons name={item.icon as any} size={16} color="#000" />
             <Text style={styles.suggestionText}>{item.name}</Text>
           </TouchableOpacity>
         ))}
 
-        <Text style={[styles.suggestionsTitle, { marginLeft: 16 }]}>Accessories:</Text>
+        <Text style={[styles.suggestionsTitle, { marginLeft: 16 }]}>
+          Accessories:
+        </Text>
         {SUGGESTED_ACCESSORIES.map((item) => (
-          <TouchableOpacity key={item.id} style={styles.suggestionTag} onPress={() => setSearchQuery(item.name)}>
+          <TouchableOpacity
+            key={item.id}
+            style={styles.suggestionTag}
+            onPress={() => setSearchQuery(item.name)}
+          >
             <Ionicons name={item.icon as any} size={16} color="#000" />
             <Text style={styles.suggestionText}>{item.name}</Text>
           </TouchableOpacity>
@@ -97,15 +122,26 @@ export default function ProductsScreen() {
       >
         <Text style={styles.brandsTitle}>Popular Brands:</Text>
         {SUGGESTED_BRANDS.map((brand) => (
-          <TouchableOpacity key={brand.id} style={styles.brandTag} onPress={() => setSearchQuery(brand.name)}>
+          <TouchableOpacity
+            key={brand.id}
+            style={styles.brandTag}
+            onPress={() => setSearchQuery(brand.name)}
+          >
             <Text style={styles.brandText}>{brand.name}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
-      {sidebarOpen && <View style={styles.sidebarOverlay} onTouchEnd={() => setSidebarOpen(false)} />}
+      {sidebarOpen && (
+        <View
+          style={styles.sidebarOverlay}
+          onTouchEnd={() => setSidebarOpen(false)}
+        />
+      )}
 
-      <Animated.View style={[styles.sidebar, { display: sidebarOpen ? "flex" : "none" }]}>
+      <Animated.View
+        style={[styles.sidebar, { display: sidebarOpen ? "flex" : "none" }]}
+      >
         <View style={styles.sidebarHeader}>
           <Text style={styles.sidebarTitle}>Menu</Text>
           <TouchableOpacity onPress={() => setSidebarOpen(false)}>
@@ -117,25 +153,34 @@ export default function ProductsScreen() {
           <TouchableOpacity
             style={styles.sidebarItem}
             onPress={() => {
-              router.push("/")
-              setSidebarOpen(false)
+              router.push("/");
+              setSidebarOpen(false);
             }}
           >
             <Ionicons name="home" size={20} color="#333" />
             <Text style={styles.sidebarItemText}>Home</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+          <TouchableOpacity
+            style={styles.sidebarItem}
+            onPress={() => setSidebarOpen(false)}
+          >
             <Ionicons name="filter" size={20} color="#333" />
             <Text style={styles.sidebarItemText}>Filter by Price</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+          <TouchableOpacity
+            style={styles.sidebarItem}
+            onPress={() => setSidebarOpen(false)}
+          >
             <Ionicons name="star" size={20} color="#333" />
             <Text style={styles.sidebarItemText}>Top Rated</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+          <TouchableOpacity
+            style={styles.sidebarItem}
+            onPress={() => setSidebarOpen(false)}
+          >
             <Ionicons name="flame" size={20} color="#333" />
             <Text style={styles.sidebarItemText}>Best Sellers</Text>
           </TouchableOpacity>
@@ -143,15 +188,18 @@ export default function ProductsScreen() {
           <TouchableOpacity
             style={styles.sidebarItem}
             onPress={() => {
-              router.push("/cart")
-              setSidebarOpen(false)
+              router.push("/cart");
+              setSidebarOpen(false);
             }}
           >
             <Ionicons name="cart" size={20} color="#333" />
             <Text style={styles.sidebarItemText}>My Cart</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.sidebarItem} onPress={() => setSidebarOpen(false)}>
+          <TouchableOpacity
+            style={styles.sidebarItem}
+            onPress={() => setSidebarOpen(false)}
+          >
             <Ionicons name="heart" size={20} color="#333" />
             <Text style={styles.sidebarItemText}>Wishlist</Text>
           </TouchableOpacity>
@@ -168,7 +216,9 @@ export default function ProductsScreen() {
         ListHeaderComponent={
           <View style={styles.headerContent}>
             <Text style={styles.title}>{category || "All Products"}</Text>
-            <Text style={styles.resultCount}>{filteredProducts.length} products</Text>
+            <Text style={styles.resultCount}>
+              {filteredProducts.length} products
+            </Text>
           </View>
         }
         ListEmptyComponent={
@@ -184,7 +234,7 @@ export default function ProductsScreen() {
         )}
       />
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -278,7 +328,6 @@ const styles = StyleSheet.create({
     marginRight: 8,
     width: 80,
     height: 30,
-    
   },
   suggestionText: {
     fontSize: 12,
@@ -369,11 +418,13 @@ const styles = StyleSheet.create({
     color: "#999",
   },
   row: {
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     marginBottom: 16,
   },
   productWrapper: {
     width: COLUMN_WIDTH,
+    marginRight: 16,
+    marginBottom: 8,
   },
   brandsContainer: {
     backgroundColor: "#fff",
@@ -412,4 +463,4 @@ const styles = StyleSheet.create({
     fontWeight: "400",
     color: "#ffffff",
   },
-})
+});

@@ -1,39 +1,47 @@
-"use client"
+"use client";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { fetchOrderById } from "@/store/slices/ordersSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router, useLocalSearchParams } from "expo-router"
-import { useEffect } from "react"
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchOrderById } from "@/store/slices/ordersSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
+import {
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const STATUS_STEPS = [
   { key: "pending", label: "Order Placed", icon: "checkmark-circle" },
   { key: "processing", label: "Processing", icon: "time" },
   { key: "shipped", label: "Shipped", icon: "airplane" },
   { key: "delivered", label: "Delivered", icon: "checkmark-done-circle" },
-]
+];
 
 export default function OrderTrackingScreen() {
-  const { id } = useLocalSearchParams()
-  const dispatch = useAppDispatch()
-  const order = useAppSelector((s) => s.orders.selectedOrder)
-  const loading = useAppSelector((s) => s.orders.loading)
-  const orderId = typeof id === 'string' ? parseInt(id, 10) : Number(id)
+  const { id } = useLocalSearchParams();
+  const dispatch = useAppDispatch();
+  const order = useAppSelector((s) => s.orders.selectedOrder);
+  const loading = useAppSelector((s) => s.orders.loading);
+  const orderId = typeof id === "string" ? parseInt(id, 10) : Number(id);
 
   useEffect(() => {
     if (orderId) {
-      dispatch(fetchOrderById(orderId)).catch((err) => console.warn('[OrderDetails] fetchOrderById error', err))
+      dispatch(fetchOrderById(orderId)).catch((err) =>
+        console.warn("[OrderDetails] fetchOrderById error", err),
+      );
     }
-  }, [dispatch, orderId])
+  }, [dispatch, orderId]);
 
   if (loading) {
     return (
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>Loading order...</Text>
       </View>
-    )
+    );
   }
 
   if (!order) {
@@ -41,15 +49,20 @@ export default function OrderTrackingScreen() {
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>Order not found</Text>
       </View>
-    )
+    );
   }
 
-  const currentStepIndex = STATUS_STEPS.findIndex((step) => step.key === order.status)
+  const currentStepIndex = STATUS_STEPS.findIndex(
+    (step) => step.key === order.status,
+  );
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.headerBar}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Order Details</Text>
@@ -57,81 +70,125 @@ export default function OrderTrackingScreen() {
       </View>
       <ScrollView>
         <View style={styles.content}>
-        {/* Order Header */}
-        <View style={styles.header}>
-          <Text style={styles.orderId}>Order #{order.id}</Text>
-          <Text style={styles.orderDate}>{new Date(order.created_at).toLocaleDateString()}</Text>
-        </View>
+          {/* Order Header */}
+          <View style={styles.header}>
+            <Text style={styles.orderId}>Order #{order.id}</Text>
+            <Text style={styles.orderDate}>
+              {new Date(order.created_at).toLocaleDateString()}
+            </Text>
+          </View>
 
-        {/* Tracking Progress */}
-        <View style={styles.trackingContainer}>
-          {STATUS_STEPS.map((step, index) => {
-            const isCompleted = index <= currentStepIndex
-            const isCurrent = index === currentStepIndex
+          {/* Tracking Progress */}
+          <View style={styles.trackingContainer}>
+            {STATUS_STEPS.map((step, index) => {
+              const isCompleted = index <= currentStepIndex;
+              const isCurrent = index === currentStepIndex;
 
-            return (
-              <View key={step.key} style={styles.stepContainer}>
-                <View style={styles.stepLeft}>
-                  <View style={[styles.stepIcon, isCompleted && styles.stepIconActive]}>
-                    <Ionicons name={step.icon as any} size={24} color={isCompleted ? "#fff" : "#ccc"} />
+              return (
+                <View key={step.key} style={styles.stepContainer}>
+                  <View style={styles.stepLeft}>
+                    <View
+                      style={[
+                        styles.stepIcon,
+                        isCompleted && styles.stepIconActive,
+                      ]}
+                    >
+                      <Ionicons
+                        name={step.icon as any}
+                        size={24}
+                        color={isCompleted ? "#fff" : "#ccc"}
+                      />
+                    </View>
+                    {index < STATUS_STEPS.length - 1 && (
+                      <View
+                        style={[
+                          styles.stepLine,
+                          isCompleted && styles.stepLineActive,
+                        ]}
+                      />
+                    )}
                   </View>
-                  {index < STATUS_STEPS.length - 1 && (
-                    <View style={[styles.stepLine, isCompleted && styles.stepLineActive]} />
-                  )}
-                </View>
 
-                <View style={styles.stepRight}>
-                  <Text style={[styles.stepLabel, isCurrent && styles.stepLabelActive]}>{step.label}</Text>
-                  {isCurrent && <Text style={styles.stepStatus}>Current Status</Text>}
+                  <View style={styles.stepRight}>
+                    <Text
+                      style={[
+                        styles.stepLabel,
+                        isCurrent && styles.stepLabelActive,
+                      ]}
+                    >
+                      {step.label}
+                    </Text>
+                    {isCurrent && (
+                      <Text style={styles.stepStatus}>Current Status</Text>
+                    )}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+
+          {/* Order Details */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Order Details</Text>
+
+            {order.items.map((item) => (
+              <View key={item.id} style={styles.orderItem}>
+                <Text style={styles.itemName}>
+                  {item.product_name ||
+                    (typeof item.product === "object"
+                      ? item.product?.name
+                      : `Product ${item.product}`)}
+                </Text>
+                <View style={styles.itemDetails}>
+                  <Text style={styles.itemQuantity}>Qty: {item.quantity}</Text>
+                  <Text style={styles.itemPrice}>
+                    K
+                    {(
+                      parseFloat(item.unit_price as string) * item.quantity
+                    ).toFixed(2)}
+                  </Text>
                 </View>
               </View>
-            )
-          })}
-        </View>
+            ))}
 
-        {/* Order Details */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Order Details</Text>
+            <View style={styles.divider} />
 
-          {order.items.map((item) => (
-            <View key={item.id} style={styles.orderItem}>
-              <Text style={styles.itemName}>{item.product_name || `Product ${item.product}`}</Text>
-              <View style={styles.itemDetails}>
-                <Text style={styles.itemQuantity}>Qty: {item.quantity}</Text>
-                <Text style={styles.itemPrice}>K{(parseFloat(item.unit_price as string) * item.quantity).toFixed(2)}</Text>
-              </View>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total</Text>
+              <Text style={styles.totalValue}>
+                K{parseFloat(order.total as string).toFixed(2)}
+              </Text>
             </View>
-          ))}
-
-          <View style={styles.divider} />
-
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>K{parseFloat(order.total as string).toFixed(2)}</Text>
           </View>
+
+          {/* Delivery Information */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Delivery Information</Text>
+            <View style={styles.infoRow}>
+              <Ionicons name="location-outline" size={20} color="#666" />
+              <Text style={styles.infoText}>
+                {order.shipping_address || "Not provided"}
+              </Text>
+            </View>
+            {order.payment_method && (
+              <View style={styles.infoRow}>
+                <Ionicons name="card-outline" size={20} color="#666" />
+                <Text style={styles.infoText}>{order.payment_method}</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Actions */}
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => router.push("/(tabs)")}
+          >
+            <Text style={styles.buttonText}>Continue Shopping</Text>
+          </TouchableOpacity>
         </View>
-
-        {/* Delivery Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Delivery Information</Text>
-          <View style={styles.infoRow}>
-            <Ionicons name="location-outline" size={20} color="#666" />
-            <Text style={styles.infoText}>{order.shipping_address}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Ionicons name="card-outline" size={20} color="#666" />
-            <Text style={styles.infoText}>{order.payment_method}</Text>
-          </View>
-        </View>
-
-        {/* Actions */}
-        <TouchableOpacity style={styles.button} onPress={() => router.push("/(tabs)")}>
-          <Text style={styles.buttonText}>Continue Shopping</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+      </ScrollView>
     </SafeAreaView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -316,4 +373,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
-})
+});

@@ -1,18 +1,21 @@
-"use client"
-import { ProductCard } from '@/components/product-card'
-import { SharedHeader } from "@/components/shared-header"
-import PressableScale from '@/components/ui/pressable-scale'
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { fetchProducts } from "@/store/slices/productsSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router } from "expo-router"
-import { useEffect } from "react"
-import { Dimensions, Image, ScrollView, StyleSheet, Text, View } from "react-native"
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
+"use client";
+import { ProductCard } from "@/components/product-card";
+import { SharedHeader } from "@/components/shared-header";
+import PressableScale from "@/components/ui/pressable-scale";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchProducts } from "@/store/slices/productsSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useEffect } from "react";
+import { Dimensions, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
-const { width } = Dimensions.get("window")
-const CATEGORY_WIDTH = (width - 48) / 2
-const PRODUCT_GRID_WIDTH = (width - 48) / 2
+const { width } = Dimensions.get("window");
+const CATEGORY_WIDTH = (width - 48) / 2;
+const PRODUCT_GRID_WIDTH = (width - 48) / 2;
 
 // CATEGORIES will be computed from products inside the component
 
@@ -22,40 +25,42 @@ const CATEGORY_COLORS: { [key: string]: string } = {
   Monitors: "#45B7D1",
   Furniture: "#F7B731",
   Games: "#5F27CD",
-}
+};
 
 const createSubcategories = (categoryProducts: any[]) => {
-  const subcategories = []
+  const subcategories = [];
   for (let i = 0; i < categoryProducts.length; i += 4) {
-    subcategories.push(categoryProducts.slice(i, i + 4))
+    subcategories.push(categoryProducts.slice(i, i + 4));
   }
-  return subcategories
-}
+  return subcategories;
+};
 
 export default function HomeScreen() {
-  const dispatch = useAppDispatch()
-  const { products } = useAppSelector((s) => s.products)
-  const cart = useAppSelector((s) => s.cart.cart)
-  const totalItems = cart ? cart.items.reduce((sum, it) => sum + it.quantity, 0) : 0
-  const insets = useSafeAreaInsets()
+  const dispatch = useAppDispatch();
+  const { products } = useAppSelector((s) => s.products);
+  const cart = useAppSelector((s) => s.cart.cart);
+  const totalItems = cart
+    ? cart.items.reduce((sum, it) => sum + it.quantity, 0)
+    : 0;
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    dispatch(fetchProducts({ page: 1 }))
-  }, [dispatch])
+    dispatch(fetchProducts({ page: 1 }));
+  }, [dispatch]);
 
   const handleCategoryPress = (category: string) => {
     router.push({
       pathname: "/explore",
       params: { category },
-    })
-  }
+    });
+  };
 
   const handleShowMore = (category: string) => {
     router.push({
       pathname: "/explore",
       params: { category },
-    })
-  }
+    });
+  };
 
   return (
     <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
@@ -70,79 +75,103 @@ export default function HomeScreen() {
           style={styles.bannerContainer}
           contentContainerStyle={styles.bannerContent}
         >
-          <PressableScale style={[styles.banner, { backgroundColor: "#FFE5E5" }]} onPress={() => router.push('/explore?promo=flash') }>
+          <PressableScale
+            style={[styles.banner, { backgroundColor: "#FFE5E5" }]}
+            onPress={() => router.push("/explore?promo=flash")}
+          >
             <Text style={styles.bannerTitle}>Flash Sale!</Text>
-            <Text style={styles.bannerSubtitle}>Up to 50% off on selected items</Text>
+            <Text style={styles.bannerSubtitle}>
+              Up to 50% off on selected items
+            </Text>
           </PressableScale>
-          <PressableScale style={[styles.banner, { backgroundColor: "#E5F5FF" }]} onPress={() => router.push('/explore?promo=delivery') }>
+          <PressableScale
+            style={[styles.banner, { backgroundColor: "#E5F5FF" }]}
+            onPress={() => router.push("/explore?promo=delivery")}
+          >
             <Text style={styles.bannerTitle}>Free Delivery</Text>
             <Text style={styles.bannerSubtitle}>On orders above K500</Text>
           </PressableScale>
-          <PressableScale style={[styles.banner, { backgroundColor: "#F0FFE5" }]} onPress={() => router.push('/explore?promo=new') }>
+          <PressableScale
+            style={[styles.banner, { backgroundColor: "#F0FFE5" }]}
+            onPress={() => router.push("/explore?promo=new")}
+          >
             <Text style={styles.bannerTitle}>New Arrivals</Text>
-            <Text style={styles.bannerSubtitle}>Check out the latest products</Text>
+            <Text style={styles.bannerSubtitle}>
+              Check out the latest products
+            </Text>
           </PressableScale>
         </ScrollView>
 
         {/* Custom PC Builder Section */}
         <View style={styles.customPCSection}>
-          <PressableScale onPress={() => router.push("/custom-pc")} style={styles.customPCCard}>
+          <PressableScale
+            onPress={() => router.push("/custom-pc")}
+            style={styles.customPCCard}
+          >
             <View style={styles.customPCContent}>
               <Ionicons name="build" size={48} color="#fff" />
               <Text style={styles.customPCTitle}>Build Your Custom PC</Text>
-              <Text style={styles.customPCSubtitle}>Select components to create your perfect setup</Text>
+              <Text style={styles.customPCSubtitle}>
+                Select components to create your perfect setup
+              </Text>
             </View>
           </PressableScale>
         </View>
 
-        {/* Categories Grid with Product Images */}
+        {/* Categories with Products */}
         <View style={styles.categoriesGrid}>
-          {Array.from(new Set(products.map((p) => p.category))).sort().map((category, index) => {
-            const categoryProducts = products.filter((p) => p.category === category)
-            const firstProduct = categoryProducts[0]
-            const subcategories = createSubcategories(categoryProducts)
+          {Array.from(new Set(products.map((p) => p.category)))
+            .sort()
+            .map((category, index) => {
+              const categoryProducts = products.filter(
+                (p) => p.category === category,
+              );
+              const subcategories = createSubcategories(categoryProducts);
 
-            return (
-              <View key={index} style={styles.categorySection}>
-                {/* Category Header with Image Background */}
-                <PressableScale
-                  onPress={() => handleCategoryPress(category)}
-                  style={[styles.categoryCardWithImage, { backgroundColor: CATEGORY_COLORS[category] || "#999" }]}
-                >
-                  {firstProduct?.image && <Image source={firstProduct.image} style={styles.categoryBackgroundImage} />}
-                  <View style={styles.categoryCardOverlay}>
-                    <Text style={styles.categoryTitle}>{category}</Text>
-                    <Text style={styles.categorySubtitle}>{categoryProducts.length} products</Text>
-                  </View>
-                </PressableScale>
-
-                {/* Product Grid for First Subcategory */}
-                {subcategories.length > 0 && (
-                  <View style={styles.productSection}>
-                    <View style={styles.productGrid}>
-                      {subcategories[0].map((product) => (
-                        <View key={product.id} style={{ width: PRODUCT_GRID_WIDTH }}>
-                          <ProductCard product={product} />
-                        </View>
-                      ))}
+              return (
+                <View key={index} style={styles.categorySection}>
+                  {/* Category Header - Text Based */}
+                  <View style={styles.categoryHeaderContainer}>
+                    <View style={styles.categoryHeaderLeft}>
+                      <Text style={styles.categoryTitle}>{category}</Text>
+                      <Text style={styles.categoryCount}>
+                        {" "}
+                        ({categoryProducts.length} products)
+                      </Text>
                     </View>
 
-                    {/* Show More Button */}
                     {categoryProducts.length > 4 && (
-                      <PressableScale style={styles.showMoreButton} onPress={() => handleShowMore(category)}>
-                        <Text style={styles.showMoreText}>Show More Products</Text>
-                        <Ionicons name="chevron-forward" size={20} color="#000" />
+                      <PressableScale
+                        style={styles.viewMoreSmall}
+                        onPress={() => handleShowMore(category)}
+                      >
+                        <Text style={styles.viewMoreSmallText}>View more</Text>
                       </PressableScale>
                     )}
                   </View>
-                )}
-              </View>
-            )
-          })}
+
+                  {/* Product Grid for First Subcategory */}
+                  {subcategories.length > 0 && (
+                    <View style={styles.productSection}>
+                      <View style={styles.productGrid}>
+                        {subcategories[0].map((product) => (
+                          <View
+                            key={product.id}
+                            style={{ width: PRODUCT_GRID_WIDTH }}
+                          >
+                            <ProductCard product={product} />
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
         </View>
       </ScrollView>
     </SafeAreaView>
-  )
+  );
 }
 
 function getCategoryIcon(category: string): any {
@@ -152,8 +181,8 @@ function getCategoryIcon(category: string): any {
     Monitors: "tv",
     Furniture: "home",
     Games: "game-controller",
-  }
-  return icons[category] || "cube"
+  };
+  return icons[category] || "cube";
 }
 
 const styles = StyleSheet.create({
@@ -259,38 +288,37 @@ const styles = StyleSheet.create({
   categorySection: {
     marginBottom: 16,
   },
-  categoryCardWithImage: {
-    width: "100%",
-    borderRadius: 12,
-    padding: 20,
-    minHeight: 160,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+  categoryHeaderContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+    paddingVertical: 4,
   },
-  categoryBackgroundImage: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    opacity: 0.3,
-  },
-  categoryCardOverlay: {
-    zIndex: 1,
+  categoryHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   categoryTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#fff",
-    marginBottom: 4,
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#000",
+    lineHeight: 20,
   },
-  categorySubtitle: {
+  categoryCount: {
     fontSize: 14,
-    color: "#fff",
-    opacity: 0.9,
+    color: "#999",
+    lineHeight: 20,
+  },
+  viewMoreSmall: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  viewMoreSmallText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: "#0066cc",
   },
   productSection: {
     marginTop: 16,
@@ -300,6 +328,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
     gap: 12,
+    marginBottom: 16,
   },
   productCard: {
     width: PRODUCT_GRID_WIDTH,
@@ -350,4 +379,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#000",
   },
-})
+});

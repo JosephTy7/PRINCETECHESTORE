@@ -1,130 +1,223 @@
-"use client"
+"use client";
 
-import { useAuth } from "@/contexts/auth-context"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { fetchCart, removeFromCart, updateCartItem } from "@/store/slices/cartSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router } from "expo-router"
-import { useEffect } from "react"
-import { Alert, FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { useAuth } from "@/contexts/auth-context";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  fetchCart,
+  removeFromCart,
+  updateCartItem,
+} from "@/store/slices/cartSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useEffect } from "react";
+import {
+  Alert,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CartScreen() {
-  const dispatch = useAppDispatch()
-  const cart = useAppSelector((s) => s.cart.cart)
-  const { user } = useAuth()
+  const dispatch = useAppDispatch();
+  const cart = useAppSelector((s) => s.cart.cart);
+  const { user } = useAuth();
 
   useEffect(() => {
-    dispatch(fetchCart())
-  }, [dispatch])
+    if (user) {
+      dispatch(fetchCart());
+    }
+  }, [dispatch, user]);
 
   const handleRemove = (itemId: number, productName: string) => {
     Alert.alert("Remove Item", `Remove ${productName} from cart?`, [
       { text: "Cancel", style: "cancel" },
-      { text: "Remove", style: "destructive", onPress: () => dispatch(removeFromCart({ cartId: cart!.id, itemId })) },
-    ])
-  }
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => dispatch(removeFromCart({ cartId: cart!.id, itemId })),
+      },
+    ]);
+  };
 
   const handleCheckout = () => {
     if (!user) {
       Alert.alert("Login Required", "Please login to proceed with checkout", [
         { text: "Cancel", style: "cancel" },
         { text: "Login", onPress: () => router.push("/(auth)/login") },
-      ])
-      return
+      ]);
+      return;
     }
-    router.push("/checkout")
-  }
+    router.push("/checkout");
+  };
 
-  const items = cart?.items || []
+  const items = cart?.items || [];
   const totalPrice = items.reduce((sum, it) => {
-    const price = Number(it.price) || 0
-    const qty = Number(it.quantity) || 0
-    return sum + price * qty
-  }, 0)
+    const price = Number(it.price) || 0;
+    const qty = Number(it.quantity) || 0;
+    return sum + price * qty;
+  }, 0);
 
   if (items.length === 0) {
     return (
-      <View style={styles.emptyContainer}>
+      <SafeAreaView
+        style={styles.emptyContainer}
+        edges={["top", "left", "right"]}
+      >
         <Ionicons name="cart-outline" size={80} color="#ccc" />
         <Text style={styles.emptyTitle}>Your cart is empty</Text>
-        <Text style={styles.emptySubtitle}>Add some products to get started</Text>
-        <TouchableOpacity style={styles.shopButton} onPress={() => router.back()}>
+        <Text style={styles.emptySubtitle}>
+          Add some products to get started
+        </Text>
+        <TouchableOpacity
+          style={styles.shopButton}
+          onPress={() => router.back()}
+        >
           <Text style={styles.shopButtonText}>Continue Shopping</Text>
         </TouchableOpacity>
-      </View>
-    )
+      </SafeAreaView>
+    );
   }
 
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.id.toString()}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <View style={styles.cartItem}>
-            <Image source={typeof item.product_image === "string" ? { uri: item.product_image } : undefined} style={styles.image} />
-            <View style={styles.details}>
-              <Text style={styles.name} numberOfLines={2}>
-                {item.product_name || `Product ${item.product}`}
-              </Text>
-              {item.product_description && (
-                <Text style={styles.description} numberOfLines={2}>
-                  {item.product_description}
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={24} color="#000" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Your Cart</Text>
+        <View style={{ width: 24 }} />
+      </View>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={true}>
+        <FlatList
+          scrollEnabled={false}
+          data={items}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <View style={styles.cartItem}>
+              <Image
+                source={
+                  typeof item.product_image === "string"
+                    ? { uri: item.product_image }
+                    : undefined
+                }
+                style={styles.image}
+              />
+              <View style={styles.details}>
+                <Text style={styles.name} numberOfLines={2}>
+                  {item.product_name || `Product ${item.product}`}
                 </Text>
-              )}
-              {item.product_rating && item.product_rating > 0 && (
-                <View style={styles.ratingContainer}>
-                  <Ionicons name="star" size={14} color="#ffd700" />
-                  <Text style={styles.rating}>{item.product_rating.toFixed(1)}</Text>
+                {item.product_description && (
+                  <Text style={styles.description} numberOfLines={2}>
+                    {item.product_description}
+                  </Text>
+                )}
+                {item.product_rating && item.product_rating > 0 && (
+                  <View style={styles.ratingContainer}>
+                    <Ionicons name="star" size={14} color="#ffd700" />
+                    <Text style={styles.rating}>
+                      {item.product_rating.toFixed(1)}
+                    </Text>
+                  </View>
+                )}
+                <Text style={styles.price}>
+                  K{(Number(item.price) || 0).toFixed(2)}
+                </Text>
+
+                <View style={styles.quantityContainer}>
+                  <TouchableOpacity
+                    style={styles.quantityButton}
+                    onPress={() =>
+                      dispatch(
+                        updateCartItem({
+                          cartId: cart!.id,
+                          itemId: item.id,
+                          quantity: Math.max(1, item.quantity - 1),
+                        }),
+                      )
+                    }
+                  >
+                    <Ionicons name="remove" size={16} color="#000" />
+                  </TouchableOpacity>
+                  <Text style={styles.quantity}>{item.quantity}</Text>
+                  <TouchableOpacity
+                    style={styles.quantityButton}
+                    onPress={() =>
+                      dispatch(
+                        updateCartItem({
+                          cartId: cart!.id,
+                          itemId: item.id,
+                          quantity: item.quantity + 1,
+                        }),
+                      )
+                    }
+                  >
+                    <Ionicons name="add" size={16} color="#000" />
+                  </TouchableOpacity>
                 </View>
-              )}
-              <Text style={styles.price}>K{(Number(item.price) || 0).toFixed(2)}</Text>
-
-              <View style={styles.quantityContainer}>
-                <TouchableOpacity
-                  style={styles.quantityButton}
-                  onPress={() => dispatch(updateCartItem({ cartId: cart!.id, itemId: item.id, quantity: Math.max(1, item.quantity - 1) }))}
-                >
-                  <Ionicons name="remove" size={16} color="#000" />
-                </TouchableOpacity>
-                <Text style={styles.quantity}>{item.quantity}</Text>
-                <TouchableOpacity
-                  style={styles.quantityButton}
-                  onPress={() => dispatch(updateCartItem({ cartId: cart!.id, itemId: item.id, quantity: item.quantity + 1 }))}
-                >
-                  <Ionicons name="add" size={16} color="#000" />
-                </TouchableOpacity>
               </View>
-            </View>
 
-            <TouchableOpacity
-              style={styles.removeButton}
-              onPress={() => handleRemove(item.id, item.product_name || `Product ${item.product}`)}
-            >
-              <Ionicons name="trash-outline" size={20} color="#ff0000" />
-            </TouchableOpacity>
-          </View>
-        )}
-      />
+              <TouchableOpacity
+                style={styles.removeButton}
+                onPress={() =>
+                  handleRemove(
+                    item.id,
+                    item.product_name || `Product ${item.product}`,
+                  )
+                }
+              >
+                <Ionicons name="trash-outline" size={20} color="#ff0000" />
+              </TouchableOpacity>
+            </View>
+          )}
+        />
+      </ScrollView>
 
       <View style={styles.footer}>
         <View style={styles.totalContainer}>
           <Text style={styles.totalLabel}>Total:</Text>
-          <Text style={styles.totalPrice}>K{(Number(totalPrice) || 0).toFixed(2)}</Text>
+          <Text style={styles.totalPrice}>
+            K{(Number(totalPrice) || 0).toFixed(2)}
+          </Text>
         </View>
-        <TouchableOpacity style={styles.checkoutButton} onPress={handleCheckout}>
+        <TouchableOpacity
+          style={styles.checkoutButton}
+          onPress={handleCheckout}
+        >
           <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
         </TouchableOpacity>
       </View>
-    </View>
-  )
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f8f8",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#000",
+  },
+  scrollView: {
+    flex: 1,
   },
   emptyContainer: {
     flex: 1,
@@ -158,13 +251,14 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 16,
+    paddingBottom: 20,
   },
   cartItem: {
     flexDirection: "row",
     backgroundColor: "#fff",
     borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
+    padding: 16,
+    marginBottom: 16,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -210,7 +304,7 @@ const styles = StyleSheet.create({
   quantityContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    marginTop: 8,
   },
   quantityButton: {
     width: 28,
@@ -219,12 +313,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f5f5",
     justifyContent: "center",
     alignItems: "center",
+    marginHorizontal: 6,
   },
   quantity: {
     fontSize: 14,
     fontWeight: "600",
     color: "#000",
-    minWidth: 20,
+    minWidth: 30,
     textAlign: "center",
   },
   removeButton: {
@@ -233,6 +328,7 @@ const styles = StyleSheet.create({
   footer: {
     backgroundColor: "#fff",
     padding: 16,
+    paddingBottom: 24,
     borderTopWidth: 1,
     borderTopColor: "#eee",
   },
@@ -262,4 +358,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-})
+});

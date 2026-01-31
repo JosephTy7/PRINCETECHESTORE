@@ -1,5 +1,5 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { apiClient } from '../../services/api/client';
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { apiClient } from "../../services/api/client";
 
 export interface Product {
   id: number;
@@ -8,11 +8,23 @@ export interface Product {
   price: number;
   image?: string;
   stock: number;
-  status: 'active' | 'inactive' | 'archived';
+  status: "active" | "inactive" | "archived";
   created_at: string;
   updated_at: string;
   category?: string;
   rating?: number;
+  userReviews?: Array<{
+    id: number;
+    product?: number;
+    user?: string;
+    userName?: string;
+    rating: number;
+    comment?: string;
+    review?: string;
+    created_at?: string;
+    createdAt?: string;
+    helpful?: number;
+  }>;
 }
 
 export interface ProductReview {
@@ -58,70 +70,84 @@ const initialState: ProductsState = {
 
 // Normalize backend product object to frontend `Product` shape
 function mapApiProductToProduct(api: any): Product {
-  if (!api) return {
-    id: 0,
-    name: '',
-    description: '',
-    price: 0,
-    stock: 0,
-    status: 'inactive',
-    created_at: '',
-    updated_at: '',
-  }
+  if (!api)
+    return {
+      id: 0,
+      name: "",
+      description: "",
+      price: 0,
+      stock: 0,
+      status: "inactive",
+      created_at: "",
+      updated_at: "",
+    };
 
-  const price = typeof api.price === 'string' ? parseFloat(api.price) : api.price ?? 0
-  const rating = typeof api.rating === 'string' ? parseFloat(api.rating) : api.rating ?? 0
-  const image = api.image || api.product_image || api.image_url || undefined
-  const quantity = api.quantity ?? api.stock ?? 0
-  const stock_status = api.stock_status ?? (quantity > 0 ? 'in' : 'out')
-  const status = stock_status === 'in' ? 'active' : stock_status === 'out' ? 'inactive' : 'archived'
-  const category = api.category_name ?? (typeof api.category === 'string' ? api.category : api.category?.name)
+  const price =
+    typeof api.price === "string" ? parseFloat(api.price) : (api.price ?? 0);
+  const rating =
+    typeof api.rating === "string" ? parseFloat(api.rating) : (api.rating ?? 0);
+  const image = api.image || api.product_image || api.image_url || undefined;
+  const quantity = api.quantity ?? api.stock ?? 0;
+  const stock_status = api.stock_status ?? (quantity > 0 ? "in" : "out");
+  const status =
+    stock_status === "in"
+      ? "active"
+      : stock_status === "out"
+        ? "inactive"
+        : "archived";
+  const category =
+    api.category_name ??
+    (typeof api.category === "string" ? api.category : api.category?.name);
+
+  // Map reviews from API response
+  const userReviews = api.reviews || api.userReviews || [];
 
   return {
     id: Number(api.id),
-    name: api.name ?? api.title ?? '',
-    description: api.description ?? '',
+    name: api.name ?? api.title ?? "",
+    description: api.description ?? "",
     price: Number.isNaN(price) ? 0 : price,
     image,
     stock: Number(quantity),
-    status: status as 'active' | 'inactive' | 'archived',
-    created_at: api.created_at ?? '',
-    updated_at: api.updated_at ?? '',
+    status: status as "active" | "inactive" | "archived",
+    created_at: api.created_at ?? "",
+    updated_at: api.updated_at ?? "",
     category,
     rating: Number.isNaN(rating) ? 0 : rating,
-  }
+    userReviews,
+  };
 }
 
 // Get all products
 export const fetchProducts = createAsyncThunk(
-  'products/fetchProducts',
+  "products/fetchProducts",
   async (params: any, thunkAPI) => {
-    const { rejectWithValue } = thunkAPI as any
+    const { rejectWithValue } = thunkAPI as any;
     try {
-      const response = await apiClient.get<any>('/products/', { params });
+      const response = await apiClient.get<any>("/products/", { params });
       return response;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch products');
+      return rejectWithValue(error.message || "Failed to fetch products");
     }
-  }
+  },
 );
 
 // Get single product
 export const fetchProductById = createAsyncThunk(
-  'products/fetchProductById',
+  "products/fetchProductById",
   async (id: number, { rejectWithValue }) => {
     try {
       const product = await apiClient.get<any>(`/products/${id}/`);
       return product;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch product');
+      return rejectWithValue(error.message || "Failed to fetch product");
     }
-  }
+  },
 );
 
 // Create product
 export const createProduct = createAsyncThunk(
-  'products/createProduct',
+  "products/createProduct",
   async (
     data: {
       name: string;
@@ -131,116 +157,113 @@ export const createProduct = createAsyncThunk(
       image?: string;
       category?: string;
     },
-    { rejectWithValue }
+    { rejectWithValue },
   ) => {
     try {
-      const product = await apiClient.post<Product>('/products/', data);
+      const product = await apiClient.post<Product>("/products/", data);
       return product;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to create product');
+      return rejectWithValue(error.message || "Failed to create product");
     }
-  }
+  },
 );
 
 // Update product
 export const updateProduct = createAsyncThunk(
-  'products/updateProduct',
+  "products/updateProduct",
   async (
     { id, data }: { id: number; data: Partial<Product> },
-    { rejectWithValue }
+    { rejectWithValue },
   ) => {
     try {
       const product = await apiClient.patch<Product>(`/products/${id}/`, data);
       return product;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to update product');
+      return rejectWithValue(error.message || "Failed to update product");
     }
-  }
+  },
 );
 
 // Delete product
 export const deleteProduct = createAsyncThunk(
-  'products/deleteProduct',
+  "products/deleteProduct",
   async (id: number, { rejectWithValue }) => {
     try {
       await apiClient.delete(`/products/${id}/`);
       return id;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to delete product');
+      return rejectWithValue(error.message || "Failed to delete product");
     }
-  }
+  },
 );
 
 // Get product reviews
 export const fetchProductReviews = createAsyncThunk(
-  'products/fetchReviews',
+  "products/fetchReviews",
   async (productId: any, thunkAPI) => {
-    const { rejectWithValue } = thunkAPI as any
+    const { rejectWithValue } = thunkAPI as any;
     try {
       const params = productId ? { product: productId } : {};
-      const response = await apiClient.get<{ results: ProductReview[]; count: number }>(
-        '/reviews/',
-        { params }
-      );
+      const response = await apiClient.get<{
+        results: ProductReview[];
+        count: number;
+      }>("/reviews/", { params });
       return response.results;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch reviews');
+      return rejectWithValue(error.message || "Failed to fetch reviews");
     }
-  }
+  },
 );
 
 // Create review
 export const createReview = createAsyncThunk(
-  'products/createReview',
+  "products/createReview",
   async (
     data: { product: number; rating: number; comment?: string },
-    { rejectWithValue }
+    { rejectWithValue },
   ) => {
     try {
-      const review = await apiClient.post<ProductReview>('/reviews/', data);
+      const review = await apiClient.post<ProductReview>("/reviews/", data);
       return review;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to create review');
+      return rejectWithValue(error.message || "Failed to create review");
     }
-  }
+  },
 );
 
 // Get product comments
 export const fetchProductComments = createAsyncThunk(
-  'products/fetchComments',
+  "products/fetchComments",
   async (productId: any, thunkAPI) => {
-    const { rejectWithValue } = thunkAPI as any
+    const { rejectWithValue } = thunkAPI as any;
     try {
       const params = productId ? { product: productId } : {};
-      const response = await apiClient.get<{ results: ProductComment[]; count: number }>(
-        '/comments/',
-        { params }
-      );
+      const response = await apiClient.get<{
+        results: ProductComment[];
+        count: number;
+      }>("/comments/", { params });
       return response.results;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch comments');
+      return rejectWithValue(error.message || "Failed to fetch comments");
     }
-  }
+  },
 );
 
 // Create comment
 export const createComment = createAsyncThunk(
-  'products/createComment',
-  async (
-    data: { product: number; text: string },
-    { rejectWithValue }
-  ) => {
+  "products/createComment",
+  async (data: { product: number; text: string }, { rejectWithValue }) => {
     try {
-      const comment = await apiClient.post<ProductComment>('/comments/', data);
+      const comment = await apiClient.post<ProductComment>("/comments/", data);
       return comment;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to create comment');
+      return rejectWithValue(error.message || "Failed to create comment");
     }
-  }
+  },
 );
 
 const productsSlice = createSlice({
-  name: 'products',
+  name: "products",
   initialState,
   reducers: {
     clearError: (state) => {
@@ -299,7 +322,9 @@ const productsSlice = createSlice({
     // Update product
     builder
       .addCase(updateProduct.fulfilled, (state, action) => {
-        const index = state.products.findIndex((p) => p.id === action.payload.id);
+        const index = state.products.findIndex(
+          (p) => p.id === action.payload.id,
+        );
         if (index !== -1) {
           state.products[index] = action.payload;
         }
