@@ -1,44 +1,50 @@
-"use client"
+"use client";
 
-import { useAuth } from "@/contexts/auth-context"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { fetchOrders } from "@/store/slices/ordersSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router } from "expo-router"
-import { useEffect } from "react"
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { useAuth } from "@/contexts/auth-context";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { fetchOrders } from "@/store/slices/ordersSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useEffect } from "react";
+import {
+    FlatList,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const STATUS_COLORS = {
   pending: "#FFB800",
   processing: "#2196F3",
   shipped: "#9C27B0",
   delivered: "#4CAF50",
-}
+};
 
 const STATUS_LABELS = {
   pending: "Pending",
   processing: "Processing",
   shipped: "Shipped",
   delivered: "Delivered",
-}
+};
 
 export default function OrdersScreen() {
-  const { user: ctxUser } = useAuth()
-  const reduxUser = useAppSelector((s) => s.auth.user)
-  const dispatch = useAppDispatch()
-  const orders = useAppSelector((s) => s.orders.orders)
-  const loading = useAppSelector((s) => s.orders.loading)
-  const error = useAppSelector((s) => s.orders.error)
+  const { user: ctxUser } = useAuth();
+  const reduxUser = useAppSelector((s) => s.auth.user);
+  const dispatch = useAppDispatch();
+  const orders = useAppSelector((s) => s.orders.orders);
+  const loading = useAppSelector((s) => s.orders.loading);
+  const error = useAppSelector((s) => s.orders.error);
 
   // Use Redux user if available, otherwise fall back to context user
-  const user = reduxUser || ctxUser
+  const user = reduxUser || ctxUser;
 
   useEffect(() => {
     if (user) {
-      dispatch(fetchOrders())
+      dispatch(fetchOrders());
     }
-  }, [dispatch, user])
+  }, [dispatch, user]);
 
   if (!user) {
     return (
@@ -46,16 +52,24 @@ export default function OrdersScreen() {
         <View style={styles.loginContainer}>
           <Ionicons name="person-circle-outline" size={80} color="#ccc" />
           <Text style={styles.loginTitle}>Login to view your orders</Text>
-          <Text style={styles.loginSubtitle}>Access your order history and track shipments</Text>
-          <TouchableOpacity style={styles.loginButton} onPress={() => router.push("/(auth)/login")}>
+          <Text style={styles.loginSubtitle}>
+            Access your order history and track shipments
+          </Text>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={() => router.push("/(auth)/login")}
+          >
             <Text style={styles.loginButtonText}>Login</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.registerButton} onPress={() => router.push("/(auth)/register")}>
+          <TouchableOpacity
+            style={styles.registerButton}
+            onPress={() => router.push("/(auth)/register")}
+          >
             <Text style={styles.registerButtonText}>Create Account</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
-    )
+    );
   }
 
   if (loading) {
@@ -66,7 +80,7 @@ export default function OrdersScreen() {
           <Text style={styles.emptyTitle}>Loading orders...</Text>
         </View>
       </SafeAreaView>
-    )
+    );
   }
 
   if (error) {
@@ -76,12 +90,15 @@ export default function OrdersScreen() {
           <Ionicons name="alert-circle-outline" size={80} color="#ccc" />
           <Text style={styles.emptyTitle}>Failed to load orders</Text>
           <Text style={styles.emptySubtitle}>{error}</Text>
-          <TouchableOpacity style={styles.loginButton} onPress={() => dispatch(fetchOrders())}>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={() => dispatch(fetchOrders())}
+          >
             <Text style={styles.loginButtonText}>Retry</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
-    )
+    );
   }
 
   if (!orders || orders.length === 0) {
@@ -90,19 +107,33 @@ export default function OrdersScreen() {
         <View style={styles.emptyContainer}>
           <Ionicons name="receipt-outline" size={80} color="#ccc" />
           <Text style={styles.emptyTitle}>No orders yet</Text>
-          <Text style={styles.emptySubtitle}>Start shopping to see your orders here</Text>
-          <TouchableOpacity style={styles.shopButton} onPress={() => router.push("/(tabs)")}>
+          <Text style={styles.emptySubtitle}>
+            Start shopping to see your orders here
+          </Text>
+          <TouchableOpacity
+            style={styles.shopButton}
+            onPress={() => router.push("/(tabs)")}
+          >
             <Text style={styles.shopButtonText}>Start Shopping</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
-    )
+    );
   }
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => {
+            try {
+              router.back();
+            } catch (e) {
+              router.push("/(tabs)");
+            }
+          }}
+        >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Orders</Text>
@@ -113,18 +144,32 @@ export default function OrdersScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.orderCard} onPress={() => router.push(`/order/${item.id}`)}>
+          <TouchableOpacity
+            style={styles.orderCard}
+            onPress={() => router.push(`/order/${item.id}`)}
+          >
             <View style={styles.orderHeader}>
               <Text style={styles.orderId}>Order #{item.id}</Text>
-              <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[item.status] }]}>
-                <Text style={styles.statusText}>{STATUS_LABELS[item.status]}</Text>
+              <View
+                style={[
+                  styles.statusBadge,
+                  { backgroundColor: STATUS_COLORS[item.status] },
+                ]}
+              >
+                <Text style={styles.statusText}>
+                  {STATUS_LABELS[item.status]}
+                </Text>
               </View>
             </View>
 
-            <Text style={styles.orderDate}>{new Date(item.created_at).toLocaleDateString()}</Text>
+            <Text style={styles.orderDate}>
+              {new Date(item.created_at).toLocaleDateString()}
+            </Text>
 
             <View style={styles.orderItems}>
-              <Text style={styles.itemsLabel}>{item.items?.length || 0} items</Text>
+              <Text style={styles.itemsLabel}>
+                {item.items?.length || 0} items
+              </Text>
               <Text style={styles.itemsPreview}>
                 {item.items
                   ?.slice(0, 2)
@@ -136,11 +181,16 @@ export default function OrdersScreen() {
 
             <View style={styles.orderFooter}>
               <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>K{parseFloat(item.total as string).toFixed(2)}</Text>
+              <Text style={styles.totalValue}>
+                K{formatPrice(parseFloat(item.total as string))}
+              </Text>
             </View>
 
             <View style={styles.orderActions}>
-              <TouchableOpacity style={styles.trackButton} onPress={() => router.push(`/order/${item.id}`)}>
+              <TouchableOpacity
+                style={styles.trackButton}
+                onPress={() => router.push(`/order/${item.id}`)}
+              >
                 <Text style={styles.trackButtonText}>Track Order</Text>
                 <Ionicons name="chevron-forward" size={16} color="#000" />
               </TouchableOpacity>
@@ -149,7 +199,7 @@ export default function OrdersScreen() {
         )}
       />
     </SafeAreaView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -341,4 +391,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-})
+});

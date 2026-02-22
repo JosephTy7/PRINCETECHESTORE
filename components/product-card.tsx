@@ -1,15 +1,20 @@
-"use client"
+"use client";
 
-import { useAuth } from "@/contexts/auth-context"
-import { store } from "@/store"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { addToCart, fetchCart } from "@/store/slices/cartSlice"
-import { addToWishlistAPI, removeFromWishlistAPI } from "@/store/slices/wishlistSlice"
-import type { Product } from "@/types/product"
-import { Ionicons } from "@expo/vector-icons"
-import * as Haptics from "expo-haptics"
-import { router } from "expo-router"
-import React, { useRef, useState } from "react"
+import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/contexts/toast-context";
+import { formatPrice as formatPriceUtil } from "@/lib/utils";
+import { store } from "@/store";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { addToCart, fetchCart } from "@/store/slices/cartSlice";
+import {
+    addToWishlistAPI,
+    removeFromWishlistAPI,
+} from "@/store/slices/wishlistSlice";
+import type { Product } from "@/types/product";
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import React, { useRef, useState } from "react";
 import {
     Alert,
     Animated,
@@ -21,87 +26,114 @@ import {
     Text,
     TouchableOpacity,
     View,
-} from "react-native"
+} from "react-native";
 
 interface ProductCardProps {
-  product: Product
+  product: Product;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const dispatch = useAppDispatch()
-  const reduxUser = useAppSelector((s) => s.auth.user)
-  const { user: ctxUser } = useAuth()
-  const user = reduxUser || ctxUser
-  const cart = useAppSelector((s) => s.cart.cart)
-  const inWishlist = useAppSelector((s) => s.wishlist.items.includes(product.id))
-  const scale = useRef(new Animated.Value(1)).current
-  const [showImage, setShowImage] = useState(false)
+  const dispatch = useAppDispatch();
+  const { addToast } = useToast();
+  const reduxUser = useAppSelector((s) => s.auth.user);
+  const { user: ctxUser } = useAuth();
+  const user = reduxUser || ctxUser;
+  const cart = useAppSelector((s) => s.cart.cart);
+  const inWishlist = useAppSelector((s) =>
+    s.wishlist.items.includes(product.id),
+  );
+  const scale = useRef(new Animated.Value(1)).current;
+  const [showImage, setShowImage] = useState(false);
 
   const formatPrice = (p: any) => {
-    if (p == null) return ''
-    const s = String(p)
-    return s.startsWith('K') ? s : `K${s}`
-  }
+    if (p == null) return "";
+    return formatPriceUtil(p);
+  };
 
   const handleWishlistToggle = () => {
     if (!user) {
-      Alert.alert("Login Required", "Please login to add items to your wishlist", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Login", onPress: () => router.push("/(auth)/login") },
-      ])
-      return
+      Alert.alert(
+        "Login Required",
+        "Please login to add items to your wishlist",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Login", onPress: () => router.push("/(auth)/login") },
+        ],
+      );
+      return;
     }
 
     if (inWishlist) {
-      dispatch(removeFromWishlistAPI(product.id))
+      dispatch(removeFromWishlistAPI(product.id));
+      addToast("Product removed from wishlist", "info");
     } else {
-      dispatch(addToWishlistAPI(product.id))
+      dispatch(addToWishlistAPI(product.id));
+      addToast("Product added to wishlist successfully!", "success");
     }
-  }
+  };
 
   const handleAddToCart = async () => {
     if (!user) {
       Alert.alert("Login Required", "Please login to add items to your cart", [
         { text: "Cancel", style: "cancel" },
         { text: "Login", onPress: () => router.push("/(auth)/login") },
-      ])
-      return
+      ]);
+      return;
     }
 
     // If cart is not loaded, fetch it first
-    let cartId = cart?.id
+    let cartId = cart?.id;
     if (!cartId) {
       try {
-        await dispatch(fetchCart()).unwrap()
+        await dispatch(fetchCart()).unwrap();
         // After fetching, get the updated cart from state
-        const updatedState = store.getState()
-        cartId = updatedState.cart.cart?.id
+        const updatedState = store.getState();
+        cartId = updatedState.cart.cart?.id;
       } catch (err: any) {
-        Alert.alert("Error", "Failed to load cart")
-        return
+        addToast("Failed to load cart", "error");
+        return;
       }
     }
 
     if (!cartId) {
-      Alert.alert("Error", "Could not initialize cart")
-      return
+      addToast("Could not initialize cart", "error");
+      return;
     }
 
-    dispatch(addToCart({ cartId, product: product.id, quantity: 1, unitPrice: product.price }))
+    dispatch(
+      addToCart({
+        cartId,
+        product: product.id,
+        quantity: 1,
+        unitPrice: product.price,
+      }),
+    )
       .unwrap()
-      .catch((err: any) => {
-        Alert.alert("Error", err?.message || "Failed to add to cart")
+      .then(() => {
+        addToast("Product added to cart successfully!", "success");
       })
-  }
+      .catch((err: any) => {
+        addToast(err?.message || "Failed to add to cart", "error");
+      });
+  };
 
   const onPressIn = () => {
-    if (Platform.OS === "ios") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    Animated.spring(scale, { toValue: 0.98, useNativeDriver: true, speed: 50 }).start()
-  }
+    if (Platform.OS === "ios")
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Animated.spring(scale, {
+      toValue: 0.98,
+      useNativeDriver: true,
+      speed: 50,
+    }).start();
+  };
 
   const onPressOut = () => {
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 50 }).start()
-  }
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 50,
+    }).start();
+  };
 
   return (
     <Pressable
@@ -112,61 +144,86 @@ export function ProductCard({ product }: ProductCardProps) {
     >
       <Animated.View style={[styles.card, { transform: [{ scale }] }]}>
         <View style={styles.imageContainer}>
-        {/* support both local requires and remote URIs */}
-        <Image source={typeof product.image === "string" ? { uri: product.image } : product.image} style={styles.image} />
-        <Pressable style={styles.wishlistButton} onPress={handleWishlistToggle} android_ripple={{ color: "#fff" }}>
-          <Ionicons name={inWishlist ? "heart" : "heart-outline"} size={20} color={inWishlist ? "#ff0000" : "#000"} />
-        </Pressable>
-
-        <TouchableOpacity style={styles.viewButton} onPress={() => setShowImage(true)}>
-          <Ionicons name="image" size={16} color="#fff" />
-        </TouchableOpacity>
-
-        <View style={styles.priceBadge}>
-          <Text style={styles.priceBadgeText}>{formatPrice(product.price)}</Text>
-        </View>
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.name} numberOfLines={2}>
-          {product.name}
-        </Text>
-
-        <View style={styles.ratingContainer}>
-          <Ionicons name="star" size={14} color="#FFB800" />
-          <Text style={styles.rating}>{product.rating}</Text>
-          <Text style={styles.reviews}>({product.reviews})</Text>
-        </View>
-
-        <View style={styles.priceContainer}>
-          <Text style={styles.price}>K{product.price}</Text>
-          {product.originalPrice && <Text style={styles.originalPrice}>K{product.originalPrice}</Text>}
-        </View>
-
-        <View style={styles.actionsRow}>
-          <Pressable style={styles.buyButton} onPress={() => router.push(`/product/${product.id}?buy=true`)}>
-            <Text style={styles.buyButtonText}>Buy</Text>
+          {/* support both local requires and remote URIs */}
+          <Image
+            source={
+              typeof product.image === "string"
+                ? { uri: product.image }
+                : product.image
+            }
+            style={styles.image}
+          />
+          <Pressable
+            style={styles.wishlistButton}
+            onPress={handleWishlistToggle}
+            android_ripple={{ color: "#fff" }}
+          >
+            <Ionicons
+              name={inWishlist ? "heart" : "heart-outline"}
+              size={20}
+              color={inWishlist ? "#ff0000" : "#000"}
+            />
           </Pressable>
-          <Pressable style={styles.addButton} onPress={handleAddToCart} android_ripple={{ color: "rgba(255,255,255,0.12)" }}>
-            <Ionicons name="cart-outline" size={16} color="#fff" />
-          </Pressable>
+
+          <View style={styles.priceBadge}>
+            <Text style={styles.priceBadgeText}>
+              K{formatPrice(product.price)}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.viewButton}
+            onPress={() => setShowImage(true)}
+          >
+            <Ionicons name="image" size={16} color="#fff" />
+          </TouchableOpacity>
         </View>
-      </View>
+
+        <View style={styles.content}>
+          <Text style={styles.name} numberOfLines={2}>
+            {product.name}
+          </Text>
+
+          <View style={styles.ratingContainer}>
+            <Ionicons name="star" size={14} color="#FFB800" />
+            <Text style={styles.rating}>{product.rating}</Text>
+            <Text style={styles.reviews}>({product.reviews})</Text>
+          </View>
+        </View>
       </Animated.View>
 
-      <Modal visible={showImage} transparent animationType="fade" onRequestClose={() => setShowImage(false)}>
+      <Modal
+        visible={showImage}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowImage(false)}
+      >
         <View style={styles.modalOverlay}>
-          <TouchableOpacity style={styles.modalCloseArea} onPress={() => setShowImage(false)} />
+          <TouchableOpacity
+            style={styles.modalCloseArea}
+            onPress={() => setShowImage(false)}
+          />
           <View style={styles.modalContent}>
-            <Image source={typeof product.image === "string" ? { uri: product.image } : product.image} style={styles.modalImage} resizeMode="contain" />
-            <TouchableOpacity style={styles.modalCloseButton} onPress={() => setShowImage(false)}>
+            <Image
+              source={
+                typeof product.image === "string"
+                  ? { uri: product.image }
+                  : product.image
+              }
+              style={styles.modalImage}
+              resizeMode="contain"
+            />
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setShowImage(false)}
+            >
               <Ionicons name="close" size={28} color="#fff" />
             </TouchableOpacity>
           </View>
         </View>
       </Modal>
     </Pressable>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -221,45 +278,45 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   priceBadge: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 8,
     left: 8,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: "rgba(0,0,0,0.65)",
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 8,
   },
   priceBadgeText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   viewButton: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 8,
     right: 8,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: "rgba(0,0,0,0.6)",
     padding: 8,
     borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   actionsRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
     marginTop: 6,
   },
   buyButton: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: "#000",
     paddingVertical: 10,
     borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   buyButtonText: {
-    color: '#fff',
-    fontWeight: '700',
+    color: "#fff",
+    fontWeight: "700",
   },
   content: {
     padding: 12,
@@ -320,33 +377,33 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   modalCloseArea: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     bottom: 0,
     left: 0,
     right: 0,
   },
   modalContent: {
-    width: '100%',
-    height: '80%',
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: "100%",
+    height: "80%",
+    justifyContent: "center",
+    alignItems: "center",
   },
   modalImage: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   modalCloseButton: {
-    position: 'absolute',
+    position: "absolute",
     top: 32,
     right: 24,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: "rgba(0,0,0,0.5)",
     padding: 8,
     borderRadius: 20,
   },
-})
+});

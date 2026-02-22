@@ -1,7 +1,15 @@
-"use client"
+"use client";
 
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Linking, Alert } from "react-native"
-import { Ionicons } from "@expo/vector-icons"
+import { Ionicons } from "@expo/vector-icons";
+import {
+    Alert,
+    Linking,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 const FAQ_ITEMS = [
   {
@@ -11,11 +19,13 @@ const FAQ_ITEMS = [
   },
   {
     question: "What payment methods do you accept?",
-    answer: "We accept MTN Mobile Money, Airtel Money, Zamtel Kwacha, and Cash on Delivery.",
+    answer:
+      "We accept MTN Mobile Money, Airtel Money, Zamtel Kwacha, and Cash on Delivery.",
   },
   {
     question: "How long does delivery take?",
-    answer: "Delivery typically takes 2-5 business days depending on your location in Zambia.",
+    answer:
+      "Delivery typically takes 2-5 business days depending on your location in Zambia.",
   },
   {
     question: "Can I return a product?",
@@ -27,20 +37,20 @@ const FAQ_ITEMS = [
     answer:
       "You can contact sellers directly through WhatsApp by clicking the 'Ask Seller' button on the product page.",
   },
-]
+];
 
 export default function SupportScreen() {
   const handleWhatsAppContact = () => {
-    const message = "Hi, I need help with my order"
-    const whatsappUrl = `whatsapp://send?phone=260123456789&text=${encodeURIComponent(message)}`
+    const message = "Hi, I need help with my order";
+    const whatsappUrl = `whatsapp://send?phone=260972938174&text=${encodeURIComponent(message)}`;
     Linking.openURL(whatsappUrl).catch(() => {
-      Alert.alert("Error", "WhatsApp is not installed on your device")
-    })
-  }
+      Alert.alert("Error", "WhatsApp is not installed on your device");
+    });
+  };
 
   const handleEmailContact = () => {
-    Linking.openURL("mailto:support@ecommerce.zm")
-  }
+    Linking.openURL("mailto:princetechinnovationltd@gmail.com");
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -48,7 +58,10 @@ export default function SupportScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Contact Us</Text>
 
-        <TouchableOpacity style={styles.contactCard} onPress={handleWhatsAppContact}>
+        <TouchableOpacity
+          style={styles.contactCard}
+          onPress={handleWhatsAppContact}
+        >
           <View style={[styles.iconContainer, { backgroundColor: "#E8F5E9" }]}>
             <Ionicons name="logo-whatsapp" size={32} color="#25D366" />
           </View>
@@ -59,7 +72,10 @@ export default function SupportScreen() {
           <Ionicons name="chevron-forward" size={20} color="#666" />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.contactCard} onPress={handleEmailContact}>
+        <TouchableOpacity
+          style={styles.contactCard}
+          onPress={handleEmailContact}
+        >
           <View style={[styles.iconContainer, { backgroundColor: "#E3F2FD" }]}>
             <Ionicons name="mail-outline" size={32} color="#2196F3" />
           </View>
@@ -70,13 +86,16 @@ export default function SupportScreen() {
           <Ionicons name="chevron-forward" size={20} color="#666" />
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.contactCard}>
+        <TouchableOpacity
+          style={styles.contactCard}
+          onPress={() => Linking.openURL("tel:+260771625844")}
+        >
           <View style={[styles.iconContainer, { backgroundColor: "#FFF3E0" }]}>
             <Ionicons name="call-outline" size={32} color="#FF9800" />
           </View>
           <View style={styles.contactInfo}>
             <Text style={styles.contactTitle}>Phone Support</Text>
-            <Text style={styles.contactSubtitle}>+260 123 456 789</Text>
+            <Text style={styles.contactSubtitle}>+260 771625844</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#666" />
         </TouchableOpacity>
@@ -119,7 +138,7 @@ export default function SupportScreen() {
         </TouchableOpacity>
       </View>
     </ScrollView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -193,4 +212,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: "#000",
   },
-})
+});

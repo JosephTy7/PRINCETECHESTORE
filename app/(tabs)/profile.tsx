@@ -1,62 +1,82 @@
-"use client"
+"use client";
 
-import { SharedHeader } from "@/components/shared-header"
-import { useAuth } from "@/contexts/auth-context"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { logout as reduxLogout } from "@/store/slices/authSlice"
-import { fetchOrderCount } from "@/store/slices/ordersSlice"
-import { fetchReviewCount } from "@/store/slices/reviewsSlice"
-import { fetchWishlist } from "@/store/slices/wishlistSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { router } from "expo-router"
-import { useEffect } from "react"
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { SharedHeader } from "@/components/shared-header";
+import { useAuth } from "@/contexts/auth-context";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { logout as reduxLogout } from "@/store/slices/authSlice";
+import { fetchOrderCount } from "@/store/slices/ordersSlice";
+import { fetchReviewCount } from "@/store/slices/reviewsSlice";
+import { fetchWishlist } from "@/store/slices/wishlistSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useEffect } from "react";
+import {
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 
 export default function ProfileScreen() {
-  const { user: ctxUser, logout: ctxLogout } = useAuth()
-  const reduxUser = useAppSelector((s) => s.auth.user)
-  const dispatch = useAppDispatch()
-  const totalOrders = useAppSelector((s) => s.orders.totalOrders)
-  const totalReviews = useAppSelector((s) => s.reviews.totalReviews)
-  const wishlistItems = useAppSelector((s) => s.wishlist.items)
+  const { user: ctxUser, logout: ctxLogout } = useAuth();
+  const reduxUser = useAppSelector((s) => s.auth.user);
+  const dispatch = useAppDispatch();
+  const totalOrders = useAppSelector((s) => s.orders.totalOrders);
+  const totalReviews = useAppSelector((s) => s.reviews.totalReviews);
+  const wishlistItems = useAppSelector((s) => s.wishlist.items);
 
   useEffect(() => {
-    dispatch(fetchOrderCount())
-    dispatch(fetchReviewCount())
-    dispatch(fetchWishlist())
-  }, [dispatch])
-  
+    // Only fetch user-specific data when authenticated
+    if (reduxUser || ctxUser) {
+      dispatch(fetchOrderCount());
+      dispatch(fetchReviewCount());
+      dispatch(fetchWishlist());
+    }
+  }, [dispatch, reduxUser, ctxUser]);
+
   // Use Redux user if available, otherwise fall back to context user
-  const user = reduxUser ? {
-    firstName: reduxUser.first_name,
-    lastName: reduxUser.last_name,
-    email: reduxUser.email,
-  } : ctxUser
-  
+  const user = reduxUser
+    ? {
+        firstName: reduxUser.first_name,
+        lastName: reduxUser.last_name,
+        email: reduxUser.email,
+      }
+    : ctxUser;
+
   const handleLogout = async () => {
     if (reduxUser) {
       // If logged in via Redux, dispatch Redux logout
-      await dispatch(reduxLogout()).unwrap()
+      await dispatch(reduxLogout()).unwrap();
     } else {
       // Otherwise use context logout
-      await ctxLogout()
+      await ctxLogout();
     }
-  }
+  };
 
   if (!user) {
     return (
       <View style={styles.loginContainer}>
         <Ionicons name="person-circle-outline" size={80} color="#ccc" />
         <Text style={styles.loginTitle}>Login to your account</Text>
-        <Text style={styles.loginSubtitle}>Access your orders, wishlist, and more</Text>
-        <TouchableOpacity style={styles.loginButton} onPress={() => router.push("/(auth)/login")}>
+        <Text style={styles.loginSubtitle}>
+          Access your orders, wishlist, and more
+        </Text>
+        <TouchableOpacity
+          style={styles.loginButton}
+          onPress={() => router.push("/(auth)/login")}
+        >
           <Text style={styles.loginButtonText}>Login</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.registerButton} onPress={() => router.push("/(auth)/register")}>
+        <TouchableOpacity
+          style={styles.registerButton}
+          onPress={() => router.push("/(auth)/register")}
+        >
           <Text style={styles.registerButtonText}>Create Account</Text>
         </TouchableOpacity>
       </View>
-    )
+    );
   }
 
   const confirmLogout = () => {
@@ -66,12 +86,12 @@ export default function ProfileScreen() {
         text: "Logout",
         style: "destructive",
         onPress: async () => {
-          await handleLogout()
-          router.replace("/(tabs)/profile")
+          await handleLogout();
+          router.replace("/(tabs)/profile");
         },
       },
-    ])
-  }
+    ]);
+  };
 
   return (
     <>
@@ -111,7 +131,10 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>My Account</Text>
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/orders")}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/orders")}
+          >
             <View style={styles.menuLeft}>
               <Ionicons name="receipt-outline" size={24} color="#000" />
               <Text style={styles.menuText}>My Orders</Text>
@@ -119,7 +142,10 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/(tabs)/wishlist")}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/(tabs)/wishlist")}
+          >
             <View style={styles.menuLeft}>
               <Ionicons name="heart-outline" size={24} color="#000" />
               <Text style={styles.menuText}>Wishlist</Text>
@@ -127,15 +153,10 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuLeft}>
-              <Ionicons name="location-outline" size={24} color="#000" />
-              <Text style={styles.menuText}>Saved Addresses</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/payment-methods")}
+          >
             <View style={styles.menuLeft}>
               <Ionicons name="card-outline" size={24} color="#000" />
               <Text style={styles.menuText}>Payment Methods</Text>
@@ -147,7 +168,10 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Support</Text>
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/support")}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/support")}
+          >
             <View style={styles.menuLeft}>
               <Ionicons name="help-circle-outline" size={24} color="#000" />
               <Text style={styles.menuText}>Help Center</Text>
@@ -155,9 +179,16 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push("/about")}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/about")}
+          >
             <View style={styles.menuLeft}>
-              <Ionicons name="information-circle-outline" size={24} color="#000" />
+              <Ionicons
+                name="information-circle-outline"
+                size={24}
+                color="#000"
+              />
               <Text style={styles.menuText}>About</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#666" />
@@ -172,7 +203,7 @@ export default function ProfileScreen() {
         </View>
       </ScrollView>
     </>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -325,4 +356,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#ff0000",
   },
-})
+});

@@ -1,30 +1,32 @@
 "use client";
 
 import { useAuth } from "@/contexts/auth-context";
+import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  fetchCart,
-  removeFromCart,
-  updateCartItem,
+    fetchCart,
+    removeFromCart,
+    updateCartItem,
 } from "@/store/slices/cartSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
-  Alert,
-  FlatList,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    FlatList,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CartScreen() {
   const dispatch = useAppDispatch();
   const cart = useAppSelector((s) => s.cart.cart);
+  const products = useAppSelector((s) => s.products.products);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -75,7 +77,13 @@ export default function CartScreen() {
         </Text>
         <TouchableOpacity
           style={styles.shopButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            try {
+              router.back();
+            } catch (e) {
+              router.push("/(tabs)");
+            }
+          }}
         >
           <Text style={styles.shopButtonText}>Continue Shopping</Text>
         </TouchableOpacity>
@@ -86,7 +94,15 @@ export default function CartScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity
+          onPress={() => {
+            try {
+              router.back();
+            } catch (e) {
+              router.push("/(tabs)");
+            }
+          }}
+        >
           <Ionicons name="chevron-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Your Cart</Text>
@@ -96,7 +112,7 @@ export default function CartScreen() {
         <FlatList
           scrollEnabled={false}
           data={items}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item, index) => `${item.id}-${index}`}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <View style={styles.cartItem}>
@@ -117,14 +133,18 @@ export default function CartScreen() {
                     {item.product_description}
                   </Text>
                 )}
-                {item.product_rating && item.product_rating > 0 && (
-                  <View style={styles.ratingContainer}>
-                    <Ionicons name="star" size={14} color="#ffd700" />
-                    <Text style={styles.rating}>
-                      {item.product_rating.toFixed(1)}
-                    </Text>
-                  </View>
-                )}
+                {(() => {
+                  const rating = Number(item.product_rating);
+                  if (Number.isFinite(rating) && rating > 0) {
+                    return (
+                      <View style={styles.ratingContainer}>
+                        <Ionicons name="star" size={14} color="#ffd700" />
+                        <Text style={styles.rating}>{rating.toFixed(1)}</Text>
+                      </View>
+                    );
+                  }
+                  return null;
+                })()}
                 <Text style={styles.price}>
                   K{(Number(item.price) || 0).toFixed(2)}
                 </Text>
@@ -147,15 +167,29 @@ export default function CartScreen() {
                   <Text style={styles.quantity}>{item.quantity}</Text>
                   <TouchableOpacity
                     style={styles.quantityButton}
-                    onPress={() =>
+                    onPress={() => {
+                      const productData = products?.find(
+                        (p: any) => p.id === item.product,
+                      );
+                      const max =
+                        typeof productData?.stock === "number"
+                          ? Number(productData.stock)
+                          : Infinity;
+                      if (item.quantity + 1 > max) {
+                        Alert.alert(
+                          "Stock limit",
+                          `Only ${max} item${max === 1 ? "" : "s"} in stock`,
+                        );
+                        return;
+                      }
                       dispatch(
                         updateCartItem({
                           cartId: cart!.id,
                           itemId: item.id,
                           quantity: item.quantity + 1,
                         }),
-                      )
-                    }
+                      );
+                    }}
                   >
                     <Ionicons name="add" size={16} color="#000" />
                   </TouchableOpacity>
@@ -181,9 +215,7 @@ export default function CartScreen() {
       <View style={styles.footer}>
         <View style={styles.totalContainer}>
           <Text style={styles.totalLabel}>Total:</Text>
-          <Text style={styles.totalPrice}>
-            K{(Number(totalPrice) || 0).toFixed(2)}
-          </Text>
+          <Text style={styles.totalPrice}>K{formatPrice(totalPrice || 0)}</Text>
         </View>
         <TouchableOpacity
           style={styles.checkoutButton}

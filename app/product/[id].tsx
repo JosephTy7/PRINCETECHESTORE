@@ -1,6 +1,9 @@
 "use client";
 
+import { SimilarProductsSection } from "@/components/similar-products-section";
+import { ViewHistorySection } from "@/components/view-history-section";
 import { useAuth } from "@/contexts/auth-context";
+import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
     addToCart as addToCartThunk,
@@ -8,6 +11,10 @@ import {
 } from "@/store/slices/cartSlice";
 import { fetchProductById } from "@/store/slices/productsSlice";
 import { submitReview } from "@/store/slices/reviewsSlice";
+import {
+    addToViewHistory,
+    clearViewHistory,
+} from "@/store/slices/viewHistorySlice";
 import {
     addToWishlistAPI,
     fetchWishlist,
@@ -45,6 +52,10 @@ export default function ProductDetailsScreen() {
   const { user: ctxUser } = useAuth();
   const user = reduxUser || ctxUser;
 
+  // Get all products and view history for recommendations
+  const products = useAppSelector((s) => s.products.products);
+  const viewHistory = useAppSelector((s) => s.viewHistory.items);
+
   const [quantity, setQuantity] = useState(1);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
@@ -54,6 +65,18 @@ export default function ProductDetailsScreen() {
     if (productId) {
       dispatch(fetchProductById(productId))
         .unwrap()
+        .then((product: any) => {
+          // Add to view history when product is fetched
+          dispatch(
+            addToViewHistory({
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              image: product.image,
+              category: product.category,
+            }),
+          );
+        })
         .catch((err: any) =>
           console.warn("[ProductDetails] fetchProductById error", err),
         );
@@ -116,7 +139,16 @@ export default function ProductDetailsScreen() {
         }),
       ).unwrap();
       Alert.alert("Success", `${product.name} added to cart!`, [
-        { text: "Continue Shopping", onPress: () => router.back() },
+        {
+          text: "Continue Shopping",
+          onPress: () => {
+            try {
+              router.back();
+            } catch (e) {
+              router.push("/(tabs)");
+            }
+          },
+        },
         { text: "View Cart", onPress: () => router.push("/cart") },
       ]);
     } catch (err: any) {
@@ -224,7 +256,13 @@ export default function ProductDetailsScreen() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            try {
+              router.back();
+            } catch (e) {
+              router.push("/(tabs)");
+            }
+          }}
         >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
@@ -293,9 +331,11 @@ export default function ProductDetailsScreen() {
           </View>
 
           <View style={styles.priceContainer}>
-            <Text style={styles.price}>K{product.price}</Text>
+            <Text style={styles.price}>K{formatPrice(product.price)}</Text>
             {product.originalPrice && (
-              <Text style={styles.originalPrice}>K{product.originalPrice}</Text>
+              <Text style={styles.originalPrice}>
+                K{formatPrice(product.originalPrice)}
+              </Text>
             )}
           </View>
 
@@ -318,12 +358,37 @@ export default function ProductDetailsScreen() {
               <Text style={styles.quantity}>{quantity}</Text>
               <TouchableOpacity
                 style={styles.quantityButton}
-                onPress={() => setQuantity(quantity + 1)}
+                onPress={() => {
+                  const max =
+                    typeof product.stock === "number"
+                      ? Number(product.stock)
+                      : Infinity;
+                  if (quantity < max) {
+                    setQuantity(quantity + 1);
+                  } else {
+                    Alert.alert(
+                      "Stock limit",
+                      `Only ${max} item${max === 1 ? "" : "s"} in stock`,
+                    );
+                  }
+                }}
               >
                 <Ionicons name="add" size={20} color="#000" />
               </TouchableOpacity>
             </View>
           </View>
+
+          {/* Similar Products Section */}
+          <SimilarProductsSection
+            currentProduct={product}
+            allProducts={products}
+          />
+
+          {/* View History Section */}
+          <ViewHistorySection
+            viewHistory={viewHistory}
+            onClearHistory={() => dispatch(clearViewHistory())}
+          />
 
           <View style={styles.section}>
             <View style={styles.reviewsHeader}>

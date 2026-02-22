@@ -1,63 +1,74 @@
-"use client"
+"use client";
 
-import { SharedHeader } from "@/components/shared-header"
-import { toast } from '@/components/ui/use-toast'
-import { Ionicons } from "@expo/vector-icons"
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useState } from "react"
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
+import { SharedHeader } from "@/components/shared-header";
+import { toast } from "@/components/ui/use-toast";
+import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useState } from "react";
+import {
+    Alert,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function CustomPCBuilder() {
-  const insets = useSafeAreaInsets()
-
   const handleNotify = () => {
-    setShowInput(true)
-  }
+    setShowInput(true);
+  };
 
-  const [showInput, setShowInput] = useState(false)
-  const [email, setEmail] = useState("")
+  const [showInput, setShowInput] = useState(false);
+  const [email, setEmail] = useState("");
 
   const submitEmail = async () => {
-    const re = /^\S+@\S+\.\S+$/
+    const re = /^\S+@\S+\.\S+$/;
     if (!re.test(email)) {
-      Alert.alert('Invalid', 'Please enter a valid email address')
-      return
+      Alert.alert("Invalid", "Please enter a valid email address");
+      return;
     }
 
     try {
-      const raw = await AsyncStorage.getItem('@notify_emails')
-      const list = raw ? JSON.parse(raw) : []
-      list.push({ email, date: Date.now() })
-      await AsyncStorage.setItem('@notify_emails', JSON.stringify(list))
-      setEmail("")
-      setShowInput(false)
+      const raw = await AsyncStorage.getItem("@notify_emails");
+      const list = raw ? JSON.parse(raw) : [];
+      list.push({ email, date: Date.now() });
+      await AsyncStorage.setItem("@notify_emails", JSON.stringify(list));
+      setEmail("");
+      setShowInput(false);
       try {
-        toast({ title: 'Thanks!', description: 'You will be notified when the builder is live.' })
+        toast({
+          title: "Thanks!",
+          description: "You will be notified when the builder is live.",
+        });
       } catch (e) {
         // fallback
-        console.log('Toast error', e)
+        console.log("Toast error", e);
       }
-      Alert.alert('Thanks!', "You'll be notified when the custom PC builder goes live.")
+      Alert.alert(
+        "Thanks!",
+        "You'll be notified when the custom PC builder goes live.",
+      );
     } catch (e) {
-      Alert.alert('Error', 'Failed to save your email')
+      Alert.alert("Error", "Failed to save your email");
     }
-  }
+  };
 
   return (
-    <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <SharedHeader title="Build Your PC" showSearch={false} />
 
       <View style={styles.content}>
         <Ionicons name="construct" size={72} color="#FF6B6B" />
         <Text style={styles.title}>Custom PC Builder — Coming Soon</Text>
         <Text style={styles.subtitle}>
-          We're working on an intuitive custom PC builder. Check back soon or tap Notify Me to get an
-          update.
+          We're working on an intuitive custom PC builder. Check back soon or
+          tap Notify Me to get an update.
         </Text>
 
         {showInput ? (
-          <View style={{ width: '100%', marginTop: 16 }}>
+          <View style={{ width: "100%", marginTop: 16 }}>
             <TextInput
               placeholder="your@email.com"
               value={email}
@@ -78,7 +89,7 @@ export default function CustomPCBuilder() {
         )}
       </View>
     </SafeAreaView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -119,12 +130,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   input: {
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: "#eee",
     marginBottom: 12,
   },
-})
+});

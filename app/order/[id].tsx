@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchOrderById } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
@@ -61,7 +62,13 @@ export default function OrderTrackingScreen() {
       <View style={styles.headerBar}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            try {
+              router.back();
+            } catch (e) {
+              router.push("/(tabs)");
+            }
+          }}
         >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
@@ -143,9 +150,9 @@ export default function OrderTrackingScreen() {
                   <Text style={styles.itemQuantity}>Qty: {item.quantity}</Text>
                   <Text style={styles.itemPrice}>
                     K
-                    {(
-                      parseFloat(item.unit_price as string) * item.quantity
-                    ).toFixed(2)}
+                    {formatPrice(
+                      parseFloat(item.unit_price as string) * item.quantity,
+                    )}
                   </Text>
                 </View>
               </View>
@@ -156,7 +163,7 @@ export default function OrderTrackingScreen() {
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total</Text>
               <Text style={styles.totalValue}>
-                K{parseFloat(order.total as string).toFixed(2)}
+                K{formatPrice(parseFloat(order.total as string))}
               </Text>
             </View>
           </View>

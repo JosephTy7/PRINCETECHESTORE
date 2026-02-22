@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { createOrder } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,12 +19,42 @@ import {
 } from "react-native";
 
 const PAYMENT_METHODS = [
-  { id: "card", name: "Credit/Debit Card", icon: "card-outline" },
-  { id: "bank", name: "Bank Transfer", icon: "business-outline" },
-  { id: "mtn", name: "MTN Mobile Money", icon: "phone-portrait-outline" },
-  { id: "airtel", name: "Airtel Money", icon: "phone-portrait-outline" },
-  { id: "zamtel", name: "Zamtel Kwacha", icon: "phone-portrait-outline" },
-  { id: "cod", name: "Cash on Delivery", icon: "cash-outline" },
+  {
+    id: "card",
+    name: "Credit/Debit Card - Coming Soon",
+    icon: "card-outline",
+    disabled: true,
+  },
+  {
+    id: "bank",
+    name: "Bank Transfer - Coming Soon",
+    icon: "business-outline",
+    disabled: true,
+  },
+  {
+    id: "mtn",
+    name: "MTN Mobile Money - Coming Soon",
+    icon: "phone-portrait-outline",
+    disabled: true,
+  },
+  {
+    id: "airtel",
+    name: "Airtel Money - Coming Soon",
+    icon: "phone-portrait-outline",
+    disabled: true,
+  },
+  {
+    id: "zamtel",
+    name: "Zamtel Kwacha - Coming Soon",
+    icon: "phone-portrait-outline",
+    disabled: true,
+  },
+  {
+    id: "cod",
+    name: "Cash on Delivery",
+    icon: "cash-outline",
+    disabled: false,
+  },
 ];
 
 export default function CheckoutScreen() {
@@ -52,8 +83,7 @@ export default function CheckoutScreen() {
   const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
 
-  const deliveryFee = 50;
-  const total = totalPrice + deliveryFee;
+  const total = totalPrice;
 
   const handlePlaceOrder = async () => {
     if (!firstName || !lastName || !phone || !address) {
@@ -209,12 +239,27 @@ export default function CheckoutScreen() {
                 style={[
                   styles.paymentOption,
                   selectedPayment === method.id && styles.paymentOptionActive,
+                  method.disabled && styles.paymentOptionDisabled,
                 ]}
-                onPress={() => setSelectedPayment(method.id)}
+                onPress={() =>
+                  !method.disabled && setSelectedPayment(method.id)
+                }
+                disabled={method.disabled}
               >
                 <View style={styles.paymentLeft}>
-                  <Ionicons name={method.icon as any} size={24} color="#000" />
-                  <Text style={styles.paymentName}>{method.name}</Text>
+                  <Ionicons
+                    name={method.icon as any}
+                    size={24}
+                    color={method.disabled ? "#999" : "#000"}
+                  />
+                  <Text
+                    style={[
+                      styles.paymentName,
+                      method.disabled && styles.paymentNameDisabled,
+                    ]}
+                  >
+                    {method.name}
+                  </Text>
                 </View>
                 <View
                   style={[
@@ -360,23 +405,18 @@ export default function CheckoutScreen() {
                       {item.quantity}
                     </Text>
                     <Text style={{ color: "#000", fontWeight: "500" }}>
-                      K{(Number(item.price) * Number(item.quantity)).toFixed(2)}
+                      K{formatPrice(Number(item.price) * Number(item.quantity))}
                     </Text>
                   </View>
                 ))}
               </View>
             )}
 
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Delivery Fee</Text>
-              <Text style={styles.summaryValue}>K{deliveryFee.toFixed(2)}</Text>
-            </View>
-
             <View style={styles.divider} />
 
             <View style={styles.summaryRow}>
               <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>K{total.toFixed(2)}</Text>
+              <Text style={styles.totalValue}>K{formatPrice(total)}</Text>
             </View>
           </View>
         </View>
@@ -458,6 +498,10 @@ const styles = StyleSheet.create({
     borderColor: "#000",
     backgroundColor: "#f8f8f8",
   },
+  paymentOptionDisabled: {
+    backgroundColor: "#f5f5f5",
+    opacity: 0.6,
+  },
   paymentLeft: {
     flexDirection: "row",
     alignItems: "center",
@@ -467,6 +511,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
     color: "#000",
+  },
+  paymentNameDisabled: {
+    color: "#999",
   },
   radio: {
     width: 20,

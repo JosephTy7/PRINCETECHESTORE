@@ -1,47 +1,33 @@
 "use client";
 
+import { BrandTag } from "@/components/brand-tag";
 import { ProductCard } from "@/components/product-card";
+import { SidebarMenuItem } from "@/components/sidebar-menu-item";
+import { SuggestionTag } from "@/components/suggestion-tag";
+import { ToastDisplay } from "@/components/toast-display";
+import {
+  SIDEBAR_MENU_ITEMS,
+  SUGGESTED_ACCESSORIES,
+  SUGGESTED_BRANDS,
+} from "@/constants/explore";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchProducts } from "@/store/slices/productsSlice";
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-    Animated,
-    Dimensions,
-    FlatList,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Animated,
+  Dimensions,
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 const { width } = Dimensions.get("window");
-const COLUMN_WIDTH = (width - 48) / 3;
-
-const SUGGESTED_COMPONENTS = [
-  { id: "ram", name: "RAM", icon: "chip" },
-  { id: "storage", name: "Storage", icon: "disc" },
-  { id: "video-card", name: "Video Card", icon: "flash" },
-  { id: "processor", name: "Processor", icon: "cog" },
-];
-
-const SUGGESTED_ACCESSORIES = [
-  { id: "acc-mouse", name: "Mouse", icon: "finger-print" },
-  { id: "acc-keyboard", name: "Keyboard", icon: "pencil" },
-  { id: "acc-headset", name: "Headset", icon: "headset" },
-  { id: "acc-cooling", name: "Cooling Paste", icon: "thermometer" },
-];
-
-const SUGGESTED_BRANDS = [
-  { id: "hp", name: "HP", icon: "square" },
-  { id: "lenovo", name: "Lenovo", icon: "square" },
-  { id: "mac", name: "Mac", icon: "square" },
-  { id: "dell", name: "Dell", icon: "square" },
-  { id: "asus", name: "ASUS", icon: "square" },
-  { id: "acer", name: "Acer", icon: "square" },
-];
+const COLUMN_WIDTH = (width - 48) / 2;
 
 export default function ProductsScreen() {
   const { category, promo } = useLocalSearchParams<{
@@ -50,6 +36,7 @@ export default function ProductsScreen() {
   }>();
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
   const dispatch = useAppDispatch();
   const products = useAppSelector((s) => s.products.products);
   const cart = useAppSelector((s) => s.cart.cart);
@@ -60,78 +47,108 @@ export default function ProductsScreen() {
     dispatch(fetchProducts({ page: 1 }));
   }, [dispatch]);
 
+  /**
+   * Filter products based on search query, category, and promo
+   * Enhanced with case-insensitive search and multiple filter support
+   */
   const filteredProducts = useMemo(() => {
-    return (products || []).filter((product) => {
-      const matchesSearch = product.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
+    if (!products) return [];
+
+    return products.filter((product) => {
+      const queryLower = searchQuery.toLowerCase();
+      const nameLower = product.name.toLowerCase();
+      const descLower = product.description?.toLowerCase() || "";
+
+      // Search across name and description
+      const matchesSearch =
+        !searchQuery ||
+        nameLower.includes(queryLower) ||
+        descLower.includes(queryLower);
+
+      // Filter by category
       const matchesCategory = !category || product.category === category;
-      // TODO: Add promo filtering logic here
+
+      // Filter by promo (can be extended with actual promo logic)
+      // Note: promo filtering can be added once promo property is available
       const matchesPromo = !promo || true; // For now, show all products for promo
+
       return matchesSearch && matchesCategory && matchesPromo;
     });
   }, [products, searchQuery, category, promo]);
 
   return (
     <View style={styles.container}>
-      {/* Header with Back, Search and Cart */}
-      {/* <SharedHeader showSearch={true} searchValue={searchQuery} onSearchChange={setSearchQuery} /> */}
+      <ToastDisplay />
 
-      {/* <TouchableOpacity style={styles.sidebarMenuButton} onPress={() => setSidebarOpen(!sidebarOpen)}>
-        <Ionicons name="menu" size={24} color="#000" />
-      </TouchableOpacity> */}
+      {/* Compact Header with Cart Badge */}
+      <View style={styles.compactHeader}>
+        <Text style={styles.compactHeaderTitle}>Explore</Text>
+        <TouchableOpacity
+          style={styles.compactCartButton}
+          onPress={() => router.push("/cart")}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="cart" size={22} color="#1a1a1a" />
+          {totalItems > 0 && (
+            <View style={styles.compactCartBadge}>
+              <Text style={styles.compactCartBadgeText}>
+                {totalItems > 99 ? "99+" : totalItems}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
 
-      <ScrollView
-        style={styles.suggestionsContainer}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.suggestionsContent}
-      >
-        <Text style={styles.suggestionsTitle}>Components:</Text>
-        {SUGGESTED_COMPONENTS.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.suggestionTag}
-            onPress={() => setSearchQuery(item.name)}
-          >
-            <Ionicons name={item.icon as any} size={16} color="#000" />
-            <Text style={styles.suggestionText}>{item.name}</Text>
-          </TouchableOpacity>
-        ))}
+      {/* Accessories Section - Moved Up */}
+      <View style={styles.accessoriesContainer}>
+        <Text style={styles.accessoriesTitle}>Accessories:</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.accessoriesContent}
+        >
+          {SUGGESTED_ACCESSORIES.map((item) => (
+            <SuggestionTag
+              key={item.id}
+              {...item}
+              onPress={setSearchQuery}
+              variant="accessory"
+            />
+          ))}
+        </ScrollView>
+      </View>
 
-        <Text style={[styles.suggestionsTitle, { marginLeft: 16 }]}>
-          Accessories:
-        </Text>
-        {SUGGESTED_ACCESSORIES.map((item) => (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.suggestionTag}
-            onPress={() => setSearchQuery(item.name)}
-          >
-            <Ionicons name={item.icon as any} size={16} color="#000" />
-            <Text style={styles.suggestionText}>{item.name}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      <ScrollView
-        style={styles.brandsContainer}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.brandsContent}
-      >
+      {/* Popular Brands Section */}
+      <View style={styles.brandsContainer}>
         <Text style={styles.brandsTitle}>Popular Brands:</Text>
-        {SUGGESTED_BRANDS.map((brand) => (
-          <TouchableOpacity
-            key={brand.id}
-            style={styles.brandTag}
-            onPress={() => setSearchQuery(brand.name)}
-          >
-            <Text style={styles.brandText}>{brand.name}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.brandsContent}
+        >
+          {SUGGESTED_BRANDS.map((brand) => (
+            <BrandTag
+              key={brand.id}
+              name={brand.name}
+              onPress={setSearchQuery}
+            />
+          ))}
+        </ScrollView>
+      </View>
 
+      {/* View All Products Button */}
+      <View style={styles.viewAllButtonContainer}>
+        <TouchableOpacity
+          style={styles.viewAllButton}
+          onPress={() => setSearchQuery("")}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="grid" size={18} color="#fff" />
+          <Text style={styles.viewAllButtonText}>View All Products</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Sidebar Overlay */}
       {sidebarOpen && (
         <View
           style={styles.sidebarOverlay}
@@ -139,6 +156,7 @@ export default function ProductsScreen() {
         />
       )}
 
+      {/* Sidebar Menu */}
       <Animated.View
         style={[styles.sidebar, { display: sidebarOpen ? "flex" : "none" }]}
       >
@@ -150,66 +168,23 @@ export default function ProductsScreen() {
         </View>
 
         <ScrollView style={styles.sidebarContent}>
-          <TouchableOpacity
-            style={styles.sidebarItem}
-            onPress={() => {
-              router.push("/");
-              setSidebarOpen(false);
-            }}
-          >
-            <Ionicons name="home" size={20} color="#333" />
-            <Text style={styles.sidebarItemText}>Home</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.sidebarItem}
-            onPress={() => setSidebarOpen(false)}
-          >
-            <Ionicons name="filter" size={20} color="#333" />
-            <Text style={styles.sidebarItemText}>Filter by Price</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.sidebarItem}
-            onPress={() => setSidebarOpen(false)}
-          >
-            <Ionicons name="star" size={20} color="#333" />
-            <Text style={styles.sidebarItemText}>Top Rated</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.sidebarItem}
-            onPress={() => setSidebarOpen(false)}
-          >
-            <Ionicons name="flame" size={20} color="#333" />
-            <Text style={styles.sidebarItemText}>Best Sellers</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.sidebarItem}
-            onPress={() => {
-              router.push("/cart");
-              setSidebarOpen(false);
-            }}
-          >
-            <Ionicons name="cart" size={20} color="#333" />
-            <Text style={styles.sidebarItemText}>My Cart</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.sidebarItem}
-            onPress={() => setSidebarOpen(false)}
-          >
-            <Ionicons name="heart" size={20} color="#333" />
-            <Text style={styles.sidebarItemText}>Wishlist</Text>
-          </TouchableOpacity>
+          {SIDEBAR_MENU_ITEMS.map((item) => (
+            <SidebarMenuItem
+              key={item.id}
+              icon={item.icon}
+              label={item.label}
+              route={item.route}
+              onPress={() => setSidebarOpen(false)}
+            />
+          ))}
         </ScrollView>
       </Animated.View>
 
+      {/* Products List */}
       <FlatList
         data={filteredProducts}
         keyExtractor={(item) => item.id.toString()}
-        numColumns={3}
+        numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -238,102 +213,122 @@ export default function ProductsScreen() {
 }
 
 const styles = StyleSheet.create({
+  /* ===== Layout ===== */
   container: {
     flex: 1,
     backgroundColor: "#f8f8f8",
   },
-  header: {
+
+  /* ===== Compact Header ===== */
+  compactHeader: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 16,
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     backgroundColor: "#fff",
-    gap: 12,
     borderBottomWidth: 1,
     borderBottomColor: "#eee",
   },
-  searchContainer: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f5f5f5",
-    borderRadius: 8,
-    paddingHorizontal: 12,
+  compactHeaderTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#1a1a1a",
   },
-  searchIcon: {
-    marginRight: 8,
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: "#000",
-  },
-  cartButton: {
+  compactCartButton: {
     position: "relative",
-    padding: 8,
+    padding: 6,
   },
-  cartBadge: {
+  compactCartBadge: {
     position: "absolute",
-    top: 4,
-    right: 4,
+    top: 0,
+    right: 0,
     backgroundColor: "#ff0000",
-    borderRadius: 10,
+    borderRadius: 9,
     minWidth: 18,
     height: 18,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
   },
-  cartBadgeText: {
+  compactCartBadgeText: {
     color: "#fff",
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "bold",
   },
-  sidebarMenuButton: {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    zIndex: 500,
-    padding: 8,
-  },
-  suggestionsContainer: {
+
+  /* ===== Accessories Section ===== */
+  accessoriesContainer: {
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#eee",
-    marginTop: 40,
-    maxHeight: 80,
-    paddingBottom: 20,
-    paddingTop: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginTop: 0,
   },
-  suggestionsContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 8,
-    alignItems: "center",
+  accessoriesTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#1a1a1a",
+    marginBottom: 12,
   },
-  suggestionsTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#666",
-    marginRight: 8,
+  accessoriesContent: {
+    paddingVertical: 4,
+    gap: 10,
+    paddingRight: 16,
   },
-  suggestionTag: {
+
+  /* ===== Popular Brands Section ===== */
+  brandsContainer: {
+    backgroundColor: "#fff",
+    paddingHorizontal: 0,
+    paddingVertical: 16,
+    marginBottom: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  brandsTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#1a1a1a",
+    marginBottom: 12,
+    paddingHorizontal: 16,
+  },
+  brandsContent: {
+    paddingHorizontal: 16,
+    paddingRight: 20,
+    gap: 10,
+    paddingVertical: 4,
+  },
+
+  /* ===== View All Button ===== */
+  viewAllButtonContainer: {
+    paddingHorizontal: 16,
+    marginVertical: 16,
+  },
+  viewAllButton: {
+    backgroundColor: "#1a1a1a",
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f0f0f0",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    gap: 4,
-    marginRight: 8,
-    width: 80,
-    height: 30,
+    justifyContent: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    gap: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 6,
   },
-  suggestionText: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: "#000",
+  viewAllButtonText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: 0.3,
   },
+
+  /* ===== Sidebar ===== */
   sidebarOverlay: {
     position: "absolute",
     top: 0,
@@ -376,25 +371,15 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
   },
-  sidebarItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
-  },
-  sidebarItemText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#333",
-  },
+
+  /* ===== Products List ===== */
   content: {
-    padding: 16,
+    padding: 12,
+    paddingTop: 16,
   },
   headerContent: {
-    marginBottom: 16,
+    marginBottom: 12,
+    paddingHorizontal: 4,
   },
   title: {
     fontSize: 24,
@@ -406,6 +391,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#666",
   },
+  row: {
+    gap: 12,
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  productWrapper: {
+    flex: 1,
+    maxWidth: COLUMN_WIDTH,
+  },
+
+  /* ===== Empty State ===== */
   emptyContainer: {
     flex: 1,
     alignItems: "center",
@@ -416,51 +412,5 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 16,
     color: "#999",
-  },
-  row: {
-    justifyContent: "flex-start",
-    marginBottom: 16,
-  },
-  productWrapper: {
-    width: COLUMN_WIDTH,
-    marginRight: 16,
-    marginBottom: 8,
-  },
-  brandsContainer: {
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
-    maxHeight: 80,
-    paddingBottom: 20,
-    paddingTop: 10,
-    marginBottom: 10,
-    paddingHorizontal: 10,
-  },
-  // brandsContent: {
-  //   paddingHorizontal: 12,
-  //   paddingVertical: 8,
-  //   gap: 8,
-  //   alignItems: "center",
-  // },
-  brandsTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#666",
-    marginRight: 8,
-  },
-  brandTag: {
-    backgroundColor: "#000",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-    marginRight: 8,
-    width: 80,
-    height: 25,
-  },
-  brandText: {
-    fontSize: 10,
-    textAlign: "center",
-    fontWeight: "400",
-    color: "#ffffff",
   },
 });
