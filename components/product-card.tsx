@@ -135,14 +135,30 @@ export function ProductCard({ product }: ProductCardProps) {
     }).start();
   };
 
+  // Check if product is out of stock
+  const isOutOfStock = product.stock <= 0 || product.status === "inactive";
+
+  const handleCardPress = () => {
+    if (isOutOfStock) {
+      addToast("This product is currently out of stock", "warning");
+      return;
+    }
+    router.push(`/product/${product.id}`);
+  };
+
   return (
     <Pressable
-      onPress={() => router.push(`/product/${product.id}`)}
+      onPress={handleCardPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       android_ripple={{ color: "#eaeaea" }}
     >
-      <Animated.View style={[styles.card, { transform: [{ scale }] }]}>
+      <Animated.View
+        style={[
+          styles.card,
+          { transform: [{ scale }], opacity: isOutOfStock ? 0.6 : 1 },
+        ]}
+      >
         <View style={styles.imageContainer}>
           {/* support both local requires and remote URIs */}
           <Image
@@ -153,6 +169,14 @@ export function ProductCard({ product }: ProductCardProps) {
             }
             style={styles.image}
           />
+
+          {/* Out of Stock Overlay */}
+          {isOutOfStock && (
+            <View style={styles.outOfStockOverlay}>
+              <Text style={styles.outOfStockText}>Out of Stock</Text>
+            </View>
+          )}
+
           <Pressable
             style={styles.wishlistButton}
             onPress={handleWishlistToggle}
@@ -246,6 +270,23 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     height: "100%",
+  },
+  outOfStockOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 8,
+  },
+  outOfStockText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "center",
   },
   wishlistButton: {
     position: "absolute",
