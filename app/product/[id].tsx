@@ -213,11 +213,7 @@ export default function ProductDetailsScreen() {
       if (isNaN(productId)) {
         throw new Error("Invalid product ID");
       }
-      console.log("Submitting review:", {
-        productId,
-        rating: reviewRating,
-        comment: reviewComment,
-      });
+
       await dispatch(
         submitReview({
           productId,

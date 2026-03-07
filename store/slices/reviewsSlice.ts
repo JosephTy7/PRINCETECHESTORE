@@ -1,5 +1,5 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { apiClient } from '../../services/api/client';
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { apiClient } from "../../services/api/client";
 
 export interface ReviewsState {
   totalReviews: number;
@@ -15,39 +15,51 @@ const initialState: ReviewsState = {
 
 // Get review count
 export const fetchReviewCount = createAsyncThunk(
-  'reviews/fetchReviewCount',
+  "reviews/fetchReviewCount",
   async (_, { rejectWithValue }) => {
     try {
-      const response = await apiClient.get<{ total_reviews: number }>('/reviews/count/');
+      const response = await apiClient.get<{ total_reviews: number }>(
+        "/reviews/count/",
+      );
       return response.total_reviews;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch review count');
+      return rejectWithValue(error.message || "Failed to fetch review count");
     }
-  }
+  },
 );
 
 // Submit a review
 export const submitReview = createAsyncThunk(
-  'reviews/submitReview',
-  async ({ productId, rating, comment }: { productId: number; rating: number; comment: string }, { rejectWithValue }) => {
+  "reviews/submitReview",
+  async (
+    {
+      productId,
+      rating,
+      comment,
+    }: { productId: number; rating: number; comment: string },
+    { rejectWithValue },
+  ) => {
     try {
-      console.log('API call: POST /reviews/', { product: productId, rating, review: comment });
-      const response = await apiClient.post('/reviews/', {
+      const response = await apiClient.post("/reviews/", {
         product: productId,
         rating,
         review: comment,
       });
-      console.log('API response:', response);
       return response.data || { success: true }; // Return success indicator
     } catch (error: any) {
-      console.error('Submit review API error:', error);
-      return rejectWithValue(error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to submit review');
+      console.error("Submit review API error:", error);
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.response?.data?.error ||
+          error.message ||
+          "Failed to submit review",
+      );
     }
-  }
+  },
 );
 
 const reviewsSlice = createSlice({
-  name: 'reviews',
+  name: "reviews",
   initialState,
   reducers: {},
   extraReducers: (builder) => {

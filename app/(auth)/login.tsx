@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import { useAuth } from "@/contexts/auth-context"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { login } from "@/store/slices/authSlice"
-import { Ionicons } from "@expo/vector-icons"
-import { Link, router } from "expo-router"
-import { useState } from "react"
+import { useAuth } from "@/contexts/auth-context";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { login } from "@/store/slices/authSlice";
+import { Ionicons } from "@expo/vector-icons";
+import { Link, router } from "expo-router";
+import { useState } from "react";
 import {
     Alert,
     KeyboardAvoidingView,
@@ -16,47 +16,56 @@ import {
     TextInput,
     TouchableOpacity,
     View,
-} from "react-native"
+} from "react-native";
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [isPasswordVisible, setIsPasswordVisible] = useState(false)
-  const dispatch = useAppDispatch()
-  const { loading: isLoading } = useAppSelector((s) => s.auth)
-  const { login: contextLogin, reloadUser } = useAuth()
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const dispatch = useAppDispatch();
+  const { loading: isLoading } = useAppSelector((s) => s.auth);
+  const { login: contextLogin, reloadUser } = useAuth();
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Please fill in all fields")
-      return
+      Alert.alert("Error", "Please fill in all fields");
+      return;
     }
 
     try {
       // Try Redux login first
-      const result = await dispatch(login({ email, password })).unwrap()
-      
+      await dispatch(login({ email, password })).unwrap();
+
       // Reload user in context
-      await reloadUser()
-      
-      router.replace("/(tabs)")
+      await reloadUser();
+
+      router.replace("/(tabs)");
     } catch (err: any) {
       // If Redux login fails, try context login as fallback
       try {
-        const contextResult = await contextLogin(email, password)
+        const contextResult = await contextLogin(email, password);
         if (contextResult.success) {
-          router.replace("/(tabs)")
+          router.replace("/(tabs)");
         } else {
-          Alert.alert("Login Failed", contextResult.error || "Please try again")
+          Alert.alert(
+            "Login Failed",
+            contextResult.error || "Please try again",
+          );
         }
-      } catch (contextErr: any) {
-        Alert.alert("Login Failed", err?.message || String(err) || "Please try again")
+      } catch (_: any) {
+        Alert.alert(
+          "Login Failed",
+          err?.message || String(err) || "Please try again",
+        );
       }
     }
-  }
+  };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.container}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
           <Text style={styles.title}>Welcome Back</Text>
@@ -105,11 +114,15 @@ export default function LoginScreen() {
               onPress={handleLogin}
               disabled={isLoading}
             >
-              <Text style={styles.buttonText}>{isLoading ? "Signing in..." : "Sign In"}</Text>
+              <Text style={styles.buttonText}>
+                {isLoading ? "Signing in..." : "Sign In"}
+              </Text>
             </TouchableOpacity>
 
             <View style={styles.footer}>
-              <Text style={styles.footerText}>Don't have an account? </Text>
+              <Text style={styles.footerText}>
+                Don&apos;t have an account?{" "}
+              </Text>
               <Link href="/(auth)/register" asChild>
                 <TouchableOpacity>
                   <Text style={styles.link}>Sign Up</Text>
@@ -120,7 +133,7 @@ export default function LoginScreen() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -212,4 +225,4 @@ const styles = StyleSheet.create({
     color: "#000",
     fontWeight: "600",
   },
-})
+});

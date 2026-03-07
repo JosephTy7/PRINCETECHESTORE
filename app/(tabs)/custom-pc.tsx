@@ -42,15 +42,14 @@ export default function CustomPCBuilder() {
           title: "Thanks!",
           description: "You will be notified when the builder is live.",
         });
-      } catch (e) {
-        // fallback
-        console.log("Toast error", e);
+      } catch {
+        // fallback; toast failed silently
       }
       Alert.alert(
         "Thanks!",
         "You'll be notified when the custom PC builder goes live.",
       );
-    } catch (e) {
+    } catch {
       Alert.alert("Error", "Failed to save your email");
     }
   };
@@ -63,8 +62,8 @@ export default function CustomPCBuilder() {
         <Ionicons name="construct" size={72} color="#FF6B6B" />
         <Text style={styles.title}>Custom PC Builder — Coming Soon</Text>
         <Text style={styles.subtitle}>
-          We're working on an intuitive custom PC builder. Check back soon or
-          tap Notify Me to get an update.
+          We&apos;re working on an intuitive custom PC builder. Check back soon
+          or tap Notify Me to get an update.
         </Text>
 
         {showInput ? (

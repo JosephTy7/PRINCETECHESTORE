@@ -1,6 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { apiClient } from '../../services/api/client';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { apiClient } from "../../services/api/client";
 
 export interface User {
   id: number;
@@ -29,7 +29,7 @@ export interface AuthState {
   isAuthenticated: boolean;
 }
 
-const CURRENT_USER_KEY = '@ecommerce_current_user';
+const CURRENT_USER_KEY = "@ecommerce_current_user";
 
 const initialState: AuthState = {
   user: null,
@@ -42,31 +42,31 @@ const initialState: AuthState = {
 
 // Login
 export const login = createAsyncThunk(
-  'auth/login',
+  "auth/login",
   async (
     credentials: { email: string; password: string },
-    { rejectWithValue }
+    { rejectWithValue },
   ) => {
     try {
       const response = await apiClient.post<{
         access: string;
         refresh: string;
         user: User;
-      }>('/login/', credentials);
+      }>("/login/", credentials);
 
-      await AsyncStorage.setItem('access_token', response.access);
-      await AsyncStorage.setItem('refresh_token', response.refresh);
+      await AsyncStorage.setItem("access_token", response.access);
+      await AsyncStorage.setItem("refresh_token", response.refresh);
 
       return response;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Login failed');
+      return rejectWithValue(error.message || "Login failed");
     }
-  }
+  },
 );
 
 // Register
 export const register = createAsyncThunk(
-  'auth/register',
+  "auth/register",
   async (
     data: {
       username: string;
@@ -76,96 +76,98 @@ export const register = createAsyncThunk(
       password: string;
       password2: string;
     },
-    { rejectWithValue }
+    { rejectWithValue },
   ) => {
     try {
-      console.log('Registering user:', data);
       const response = await apiClient.post<{
         access: string;
         refresh: string;
         user: User;
-      }>('/register/', data);
+      }>("/register/", data);
 
-      console.log('Registration response:', response);
-      await AsyncStorage.setItem('access_token', response.access);
-      await AsyncStorage.setItem('refresh_token', response.refresh);
+      await AsyncStorage.setItem("access_token", response.access);
+      await AsyncStorage.setItem("refresh_token", response.refresh);
 
       return response;
     } catch (error: any) {
-      console.error('Registration error:', error);
-      const errorMessage = error.response?.data?.message || 
-                          error.response?.data?.error || 
-                          error.response?.data?.detail ||
-                          error.message || 
-                          'Registration failed';
+      console.error("Registration error:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.response?.data?.detail ||
+        error.message ||
+        "Registration failed";
       return rejectWithValue(errorMessage);
     }
-  }
+  },
 );
 
 // Logout
 export const logout = createAsyncThunk(
-  'auth/logout',
+  "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
-      await apiClient.post('/logout/');
-      await AsyncStorage.removeItem('access_token');
-      await AsyncStorage.removeItem('refresh_token');
+      await apiClient.post("/logout/");
+      await AsyncStorage.removeItem("access_token");
+      await AsyncStorage.removeItem("refresh_token");
       return null;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Logout failed');
+      return rejectWithValue(error.message || "Logout failed");
     }
-  }
+  },
 );
 
 // Get current user
 export const getCurrentUser = createAsyncThunk(
-  'auth/getCurrentUser',
+  "auth/getCurrentUser",
   async (_, { rejectWithValue }) => {
     try {
-      const user = await apiClient.get<User>('/users/me/');
+      const user = await apiClient.get<User>("/users/me/");
       return user;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch user');
+      return rejectWithValue(error.message || "Failed to fetch user");
     }
-  }
+  },
 );
 
 // Refresh token
 export const refreshToken = createAsyncThunk(
-  'auth/refreshToken',
+  "auth/refreshToken",
   async (_, { rejectWithValue }) => {
     try {
-      const refresh = await AsyncStorage.getItem('refresh_token');
+      const refresh = await AsyncStorage.getItem("refresh_token");
       if (!refresh) {
-        return rejectWithValue('No refresh token available');
+        return rejectWithValue("No refresh token available");
       }
 
       const response = await apiClient.post<{
         access: string;
         refresh?: string;
-      }>('/refresh/', { refresh });
+      }>("/refresh/", { refresh });
 
-      await AsyncStorage.setItem('access_token', response.access);
+      await AsyncStorage.setItem("access_token", response.access);
       if (response.refresh) {
-        await AsyncStorage.setItem('refresh_token', response.refresh);
+        await AsyncStorage.setItem("refresh_token", response.refresh);
       }
 
       return response;
     } catch (error: any) {
-      return rejectWithValue(error.message || 'Token refresh failed');
+      return rejectWithValue(error.message || "Token refresh failed");
     }
-  }
+  },
 );
 
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState,
   reducers: {
     clearError: (state) => {
       state.error = null;
     },
-    setTokens: (state, action: PayloadAction<{ access: string; refresh: string }>) => {
+    setTokens: (
+      state,
+      action: PayloadAction<{ access: string; refresh: string }>,
+    ) => {
       state.accessToken = action.payload.access;
       state.refreshToken = action.payload.refresh;
     },
@@ -185,7 +187,10 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         // persist user for context-based auth and reloads
         try {
-          AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(action.payload.user));
+          AsyncStorage.setItem(
+            CURRENT_USER_KEY,
+            JSON.stringify(action.payload.user),
+          );
         } catch (e) {
           // ignore
         }
@@ -209,7 +214,10 @@ const authSlice = createSlice({
         state.refreshToken = action.payload.refresh;
         state.isAuthenticated = true;
         try {
-          AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(action.payload.user));
+          AsyncStorage.setItem(
+            CURRENT_USER_KEY,
+            JSON.stringify(action.payload.user),
+          );
         } catch (e) {
           // ignore
         }

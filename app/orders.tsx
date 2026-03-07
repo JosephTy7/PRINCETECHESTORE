@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@/contexts/auth-context";
+import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchOrders } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
@@ -261,9 +262,6 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 14,
     fontWeight: "600",
-  },
-  list: {
-    padding: 16,
   },
   orderCard: {
     backgroundColor: "#fff",

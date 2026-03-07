@@ -10,11 +10,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    FlatList,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -38,14 +38,6 @@ export default function WishlistScreen() {
   const wishlistProducts = products.filter(
     (p) => wishlistItems.includes(p.id) || wishlistItems.includes(String(p.id)),
   );
-
-  // Log wishlist data for debugging
-  useEffect(() => {
-    console.log("[Wishlist] wishlistItems:", wishlistItems);
-    console.log("[Wishlist] products count:", products.length);
-    console.log("[Wishlist] wishlistProducts:", wishlistProducts);
-    console.log("[Wishlist] wishlistProducts.length:", wishlistProducts.length);
-  }, [wishlistItems, products, wishlistProducts]);
 
   if (!user) {
     return (

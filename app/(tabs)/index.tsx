@@ -8,21 +8,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Animated,
-  Dimensions,
-  Easing,
-  Image,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Animated,
+    Dimensions,
+    Easing,
+    Image,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width } = Dimensions.get("window");
-const CATEGORY_WIDTH = (width - 48) / 2;
 const PRODUCT_GRID_WIDTH = (width - 48) / 2;
 
 // CATEGORIES will be computed from products inside the component
@@ -54,10 +53,6 @@ const createSubcategories = (categoryProducts: any[]) => {
 export default function HomeScreen() {
   const dispatch = useAppDispatch();
   const { products } = useAppSelector((s) => s.products);
-  const cart = useAppSelector((s) => s.cart.cart);
-  const totalItems = cart
-    ? cart.items.reduce((sum, it) => sum + it.quantity, 0)
-    : 0;
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -73,21 +68,6 @@ export default function HomeScreen() {
     }
   }, [searchOpen, products, dispatch]);
 
-  const handleCategoryPress = (category: string) => {
-    router.push({
-      pathname: "/explore",
-      params: { category },
-    });
-  };
-
-  const handleShowMore = (category: string) => {
-    router.push({
-      pathname: "/explore",
-      params: { category },
-    });
-  };
-
-  const [activeIndex, setActiveIndex] = useState(0);
   const bannerWidth = width - 64;
   const slideSpacing = 12;
   const slides = [
@@ -164,7 +144,7 @@ export default function HomeScreen() {
             return (
               <View style={styles.searchResults}>
                 <Text style={styles.searchResultsTitle}>
-                  Search results for "{searchValue}"
+                  Search results for {searchValue}
                 </Text>
                 {filtered.length === 0 ? (
                   <Text style={styles.noResults}>No products found.</Text>
@@ -329,17 +309,6 @@ export default function HomeScreen() {
       </ScrollView>
     </SafeAreaView>
   );
-}
-
-function getCategoryIcon(category: string): any {
-  const icons: { [key: string]: string } = {
-    Computers: "desktop",
-    Accessories: "bluetooth",
-    Monitors: "tv",
-    Furniture: "home",
-    Games: "game-controller",
-  };
-  return icons[category] || "cube";
 }
 
 const styles = StyleSheet.create({

@@ -113,11 +113,6 @@ const wishlistSlice = createSlice({
                 : item.product;
             })
           : [];
-        console.log(
-          "[WishlistSlice] Fetched wishlist products:",
-          action.payload.products || action.payload,
-        );
-        console.log("[WishlistSlice] Extracted items:", state.items);
       })
       .addCase(fetchWishlist.rejected, (state, action) => {
         state.loading = false;
@@ -133,8 +128,6 @@ const wishlistSlice = createSlice({
         if (!state.items.includes(action.payload)) {
           state.items.push(action.payload);
         }
-        console.log("[WishlistSlice] Added to wishlist:", action.payload);
-        console.log("[WishlistSlice] Current items:", state.items);
       })
       .addCase(addToWishlistAPI.rejected, (state, action) => {
         state.error = action.payload as string;

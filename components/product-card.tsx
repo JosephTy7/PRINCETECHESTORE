@@ -6,11 +6,12 @@ import { formatPrice as formatPriceUtil } from "@/lib/utils";
 import { store } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, fetchCart } from "@/store/slices/cartSlice";
+import type { Product as StoreProduct } from "@/store/slices/productsSlice";
 import {
     addToWishlistAPI,
     removeFromWishlistAPI,
 } from "@/store/slices/wishlistSlice";
-import type { Product } from "@/types/product";
+import type { Product as AppProduct } from "@/types/product";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -29,7 +30,11 @@ import {
 } from "react-native";
 
 interface ProductCardProps {
-  product: Product;
+  // Accept product objects coming from either the plain app-wide type or
+  // the slice-specific type used by the Redux store.  They are largely
+  // compatible but the store version marks `image` optional which is why
+  // we perform a runtime check later.
+  product: AppProduct | StoreProduct;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
@@ -163,9 +168,11 @@ export function ProductCard({ product }: ProductCardProps) {
           {/* support both local requires and remote URIs */}
           <Image
             source={
+              // `image` may be undefined in some cases (store type).  Fall back
+              // to a blank string so React Native doesn't crash.
               typeof product.image === "string"
                 ? { uri: product.image }
-                : product.image
+                : product.image || ""
             }
             style={styles.image}
           />

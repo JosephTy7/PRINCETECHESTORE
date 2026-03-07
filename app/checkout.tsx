@@ -128,13 +128,7 @@ export default function CheckoutScreen() {
         }),
       ).unwrap();
 
-      console.log("Order created:", result);
-      console.log("Cart before clear:", cart);
-
-      // Clear cart after successful order
-      // dispatch(clearCart(cart?.id || 0))  // Endpoint not available
-
-      console.log("Cart not cleared due to missing endpoint");
+      // order created successfully; cart remains until backend endpoint available
 
       Alert.alert("Order Placed!", "Your order has been placed successfully", [
         {
@@ -425,10 +419,16 @@ export default function CheckoutScreen() {
       {/* Place Order Button */}
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.placeOrderButton}
+          style={[
+            styles.placeOrderButton,
+            orderLoading && styles.buttonDisabled,
+          ]}
           onPress={handlePlaceOrder}
+          disabled={orderLoading}
         >
-          <Text style={styles.placeOrderText}>Place Order</Text>
+          <Text style={styles.placeOrderText}>
+            {orderLoading ? "Placing order..." : "Place Order"}
+          </Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
@@ -622,5 +622,8 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontWeight: "600",
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
 });

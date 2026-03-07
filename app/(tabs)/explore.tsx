@@ -6,9 +6,9 @@ import { SidebarMenuItem } from "@/components/sidebar-menu-item";
 import { SuggestionTag } from "@/components/suggestion-tag";
 import { ToastDisplay } from "@/components/toast-display";
 import {
-  SIDEBAR_MENU_ITEMS,
-  SUGGESTED_ACCESSORIES,
-  SUGGESTED_BRANDS,
+    SIDEBAR_MENU_ITEMS,
+    SUGGESTED_ACCESSORIES,
+    SUGGESTED_BRANDS,
 } from "@/constants/explore";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchProducts } from "@/store/slices/productsSlice";
@@ -16,32 +16,40 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Animated,
-  Dimensions,
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Animated,
+    FlatList,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+    useWindowDimensions,
 } from "react-native";
 
-const { width } = Dimensions.get("window");
-const COLUMN_WIDTH = (width - 48) / 2;
+// note: we calculate column width and count inside component using
+// `useWindowDimensions` so it updates on orientation changes.
 
 export default function ProductsScreen() {
+  // query params & state
   const { category, promo } = useLocalSearchParams<{
     category: string;
     promo: string;
   }>();
   const [searchQuery, setSearchQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // redux hooks
   const router = useRouter();
   const dispatch = useAppDispatch();
   const products = useAppSelector((s) => s.products.products);
   const cart = useAppSelector((s) => s.cart.cart);
   const totalItems =
     cart?.items?.reduce((sum, it) => sum + (it.quantity || 0), 0) ?? 0;
+
+  // responsive grid calculations
+  const { width } = useWindowDimensions();
+  const numColumns = Math.max(1, Math.min(4, Math.floor(width / 180)));
+  const COLUMN_WIDTH = (width - 16 * (numColumns + 1)) / numColumns;
 
   useEffect(() => {
     dispatch(fetchProducts({ page: 1 }));
@@ -203,7 +211,12 @@ export default function ProductsScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <View style={styles.productWrapper}>
+          <View
+            style={[
+              styles.productWrapper,
+              { width: COLUMN_WIDTH, maxWidth: COLUMN_WIDTH },
+            ]}
+          >
             <ProductCard product={item} />
           </View>
         )}
@@ -398,7 +411,7 @@ const styles = StyleSheet.create({
   },
   productWrapper: {
     flex: 1,
-    maxWidth: COLUMN_WIDTH,
+    // width/maxWidth set inline to respect dynamic calculations
   },
 
   /* ===== Empty State ===== */
