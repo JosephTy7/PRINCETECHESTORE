@@ -68,6 +68,11 @@ export default function HomeScreen() {
     }
   }, [searchOpen, products, dispatch]);
 
+  // navigate to the explore screen with an optional category filter
+  const handleShowMore = (category: string) => {
+    router.push(`/explore?category=${encodeURIComponent(category)}`);
+  };
+
   const bannerWidth = width - 64;
   const slideSpacing = 12;
   const slides = [

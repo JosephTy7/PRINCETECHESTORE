@@ -37,7 +37,10 @@ interface ProductCardProps {
   product: AppProduct | StoreProduct;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+// Wrap in React.memo so that cards only re-render when the `product` prop changes.
+// We also add a simple comparison function that only checks by id and stock/status
+// since the parent list may supply new objects on each render.
+const ProductCardComponent = ({ product }: ProductCardProps) => {
   const dispatch = useAppDispatch();
   const { addToast } = useToast();
   const reduxUser = useAppSelector((s) => s.auth.user);
@@ -255,7 +258,7 @@ export function ProductCard({ product }: ProductCardProps) {
       </Modal>
     </Pressable>
   );
-}
+};
 
 const styles = StyleSheet.create({
   card: {
@@ -455,3 +458,15 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
 });
+
+// perform a shallow comparison to skip re-renders when only unrelated props change
+function areEqual(prev: ProductCardProps, next: ProductCardProps) {
+  return (
+    prev.product.id === next.product.id &&
+    prev.product.price === next.product.price &&
+    prev.product.stock === next.product.stock &&
+    prev.product.status === next.product.status
+  );
+}
+
+export const ProductCard = React.memo(ProductCardComponent, areEqual);

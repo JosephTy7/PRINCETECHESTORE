@@ -8,13 +8,14 @@ import { fetchProducts } from "@/store/slices/productsSlice";
 import { fetchWishlist } from "@/store/slices/wishlistSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import {
     FlatList,
     StyleSheet,
     Text,
     TouchableOpacity,
     View,
+    useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -26,6 +27,32 @@ export default function WishlistScreen() {
   const wishlistItems = useAppSelector((s) => s.wishlist.items);
   const loading = useAppSelector((s) => s.wishlist.loading);
   const products = useAppSelector((s) => s.products.products);
+
+  // responsive grid calculations (mirror explore screen)
+  const { width } = useWindowDimensions();
+  const numColumns = Math.max(1, Math.min(4, Math.floor(width / 180)));
+  const COLUMN_WIDTH = (width - 16 * (numColumns + 1)) / numColumns;
+
+  // stable render callbacks to avoid re-renders on parent updates
+  const renderItem = useCallback(
+    ({ item }) => (
+      <View style={[styles.productWrapper, { width: COLUMN_WIDTH }]}>
+        <ProductCard product={item} />
+      </View>
+    ),
+    [COLUMN_WIDTH],
+  );
+
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
+
+  const getItemLayout = useCallback(
+    (_data, index) => ({
+      length: COLUMN_WIDTH + 16,
+      offset: (COLUMN_WIDTH + 16) * index,
+      index,
+    }),
+    [COLUMN_WIDTH],
+  );
 
   useEffect(() => {
     if (user) {
@@ -102,16 +129,13 @@ export default function WishlistScreen() {
 
         <FlatList
           data={wishlistProducts}
-          keyExtractor={(item) => item.id}
-          numColumns={3}
+          keyExtractor={keyExtractor}
+          numColumns={numColumns}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <View style={styles.productWrapper}>
-              <ProductCard product={item} />
-            </View>
-          )}
+          renderItem={renderItem}
+          getItemLayout={getItemLayout}
         />
       </View>
     </SafeAreaView>
@@ -176,8 +200,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   productWrapper: {
-    width: (375 - 48) / 3,
-    marginRight: 12,
-    marginBottom: 12,
+    // width is calculated dynamically depending on screen size
+    marginBottom: 16,
   },
 });

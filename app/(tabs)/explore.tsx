@@ -11,10 +11,11 @@ import {
     SUGGESTED_BRANDS,
 } from "@/constants/explore";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import type { Product as StoreProduct } from "@/store/slices/productsSlice";
 import { fetchProducts } from "@/store/slices/productsSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     Animated,
     FlatList,
@@ -54,6 +55,35 @@ export default function ProductsScreen() {
   useEffect(() => {
     dispatch(fetchProducts({ page: 1 }));
   }, [dispatch]);
+
+  // stable callbacks to avoid re-creating renderItem on every render
+  const renderItem = useCallback(
+    ({ item }: { item: StoreProduct }) => (
+      <View
+        style={[
+          styles.productWrapper,
+          { width: COLUMN_WIDTH, maxWidth: COLUMN_WIDTH },
+        ]}
+      >
+        <ProductCard product={item} />
+      </View>
+    ),
+    [COLUMN_WIDTH],
+  );
+
+  const keyExtractor = useCallback(
+    (item: StoreProduct) => item.id.toString(),
+    [],
+  );
+
+  const getItemLayout = useCallback(
+    (_data: ArrayLike<StoreProduct> | null | undefined, index: number) => ({
+      length: COLUMN_WIDTH + 16, // approximate item height including margin
+      offset: (COLUMN_WIDTH + 16) * index,
+      index,
+    }),
+    [COLUMN_WIDTH],
+  );
 
   /**
    * Filter products based on search query, category, and promo
@@ -148,7 +178,12 @@ export default function ProductsScreen() {
       <View style={styles.viewAllButtonContainer}>
         <TouchableOpacity
           style={styles.viewAllButton}
-          onPress={() => setSearchQuery("")}
+          onPress={() => {
+            // clear search query and navigate to base explore route to drop any
+            // category/promo params so that all products show
+            setSearchQuery("");
+            router.replace("/explore");
+          }}
           activeOpacity={0.8}
         >
           <Ionicons name="grid" size={18} color="#fff" />
@@ -189,9 +224,9 @@ export default function ProductsScreen() {
       </Animated.View>
 
       {/* Products List */}
-      <FlatList
+      <FlatList<StoreProduct>
         data={filteredProducts}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={keyExtractor}
         numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.content}
@@ -210,16 +245,8 @@ export default function ProductsScreen() {
             <Text style={styles.emptyText}>No products found</Text>
           </View>
         }
-        renderItem={({ item }) => (
-          <View
-            style={[
-              styles.productWrapper,
-              { width: COLUMN_WIDTH, maxWidth: COLUMN_WIDTH },
-            ]}
-          >
-            <ProductCard product={item} />
-          </View>
-        )}
+        renderItem={renderItem}
+        getItemLayout={getItemLayout}
       />
     </View>
   );
