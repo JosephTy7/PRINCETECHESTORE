@@ -30,10 +30,7 @@ interface ProductCardProps {
   product: Product;
 }
 
-// Wrap in React.memo so that cards only re-render when the `product` prop changes.
-// We also add a simple comparison function that only checks by id and stock/status
-// since the parent list may supply new objects on each render.
-const ProductCardComponent = ({ product }: ProductCardProps) => {
+export function ProductCard({ product }: ProductCardProps) {
   const dispatch = useAppDispatch();
   const reduxUser = useAppSelector((s) => s.auth.user);
   const { user: ctxUser } = useAuth();
@@ -99,18 +96,19 @@ const ProductCardComponent = ({ product }: ProductCardProps) => {
       return;
     }
 
-    dispatch(
-      addToCart({
-        cartId,
-        product: product.id,
-        quantity: 1,
-        unitPrice: product.price,
-      }),
-    )
-      .unwrap()
-      .catch((err: any) => {
-        Alert.alert("Error", err?.message || "Failed to add to cart");
-      });
+    try {
+      await dispatch(
+        addToCart({
+          cartId,
+          product: product.id,
+          quantity: 1,
+          unitPrice: product.price,
+        }),
+      ).unwrap();
+      Alert.alert("Success", `${product.name} added to cart!`);
+    } catch (err: any) {
+      Alert.alert("Error", err?.message || "Failed to add to cart");
+    }
   };
 
   const onPressIn = () => {
@@ -192,9 +190,21 @@ const ProductCardComponent = ({ product }: ProductCardProps) => {
           </View>
 
           <View style={styles.priceContainer}>
-            <Text style={styles.price}>K{product.price}</Text>
+            <Text style={styles.price}>
+              K
+              {Number(product.price).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </Text>
             {product.originalPrice && (
-              <Text style={styles.originalPrice}>K{product.originalPrice}</Text>
+              <Text style={styles.originalPrice}>
+                K
+                {Number(product.originalPrice).toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </Text>
             )}
           </View>
 
@@ -248,7 +258,7 @@ const ProductCardComponent = ({ product }: ProductCardProps) => {
       </Modal>
     </Pressable>
   );
-};
+}
 
 const styles = StyleSheet.create({
   card: {
@@ -448,15 +458,3 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
 });
-
-// perform a shallow comparison to skip re-renders when only unrelated props change
-function areEqual(prev: ProductCardProps, next: ProductCardProps) {
-  return (
-    prev.product.id === next.product.id &&
-    prev.product.price === next.product.price &&
-    prev.product.stock === next.product.stock &&
-    prev.product.status === next.product.status
-  );
-}
-
-export const ProductCard = React.memo(ProductCardComponent, areEqual);

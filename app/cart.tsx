@@ -3,22 +3,22 @@
 import { useAuth } from "@/contexts/auth-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  fetchCart,
-  removeFromCart,
-  updateCartItem,
+    fetchCart,
+    removeFromCart,
+    updateCartItem,
 } from "@/store/slices/cartSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
-  Alert,
-  FlatList,
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    FlatList,
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -111,7 +111,7 @@ export default function CartScreen() {
         <FlatList
           scrollEnabled={false}
           data={items}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item, index) => `${item.id}-${item.product}-${index}`}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <View style={styles.cartItem}>
@@ -132,11 +132,11 @@ export default function CartScreen() {
                     {item.product_description}
                   </Text>
                 )}
-                {item.product_rating && item.product_rating > 0 && (
+                {item.product_rating && (
                   <View style={styles.ratingContainer}>
                     <Ionicons name="star" size={14} color="#ffd700" />
                     <Text style={styles.rating}>
-                      {item.product_rating.toFixed(1)}
+                      {(Number(item.product_rating) || 0).toFixed(1)}
                     </Text>
                   </View>
                 )}
@@ -215,7 +215,11 @@ export default function CartScreen() {
         <View style={styles.totalContainer}>
           <Text style={styles.totalLabel}>Total:</Text>
           <Text style={styles.totalPrice}>
-            K{(Number(totalPrice) || 0).toFixed(2)}
+            K
+            {(Number(totalPrice) || 0).toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
           </Text>
         </View>
         <TouchableOpacity
