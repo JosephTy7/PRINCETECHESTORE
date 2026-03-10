@@ -1,5 +1,6 @@
 "use client";
 
+import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAppSelector } from "@/store/hooks";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -29,8 +30,12 @@ export function SharedHeader({
     ? cart.items.reduce((sum, item) => sum + item.quantity, 0)
     : 0;
 
+  const backgroundColor = useThemeColor({}, "background");
+  const textColor = useThemeColor({}, "text");
+  const iconColor = useThemeColor({}, "icon");
+
   return (
-    <View style={[styles.header, { backgroundColor: headerColor }]}>
+    <View style={[styles.header, { backgroundColor }]}>
       {/* Title or Search */}
       {showSearch ? (
         <View style={styles.searchContainer}>
@@ -46,22 +51,15 @@ export function SharedHeader({
             value={searchValue}
             onChangeText={onSearchChange}
             autoFocus={showSearch}
-            placeholderTextColor={isDark ? "rgba(255,255,255,0.75)" : "#999"}
+            placeholderTextColor={textColor}
           />
         </View>
       ) : (
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: textColor }]}>{title}</Text>
-          {showSearchIcon && (
-            <TouchableOpacity
-              onPress={() => {
-                if (onSearchIconPress) return onSearchIconPress();
-                router.push("/explore");
-              }}
-            >
-              <Ionicons name="search" size={20} color={iconColor} />
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity onPress={() => router.push("/explore")}>
+            <Ionicons name="search" size={20} color={iconColor} />
+          </TouchableOpacity>
         </View>
       )}
 
