@@ -22,17 +22,22 @@ export default function WishlistScreen() {
   const dispatch = useAppDispatch();
   const { user: ctxUser } = useAuth();
   const reduxUser = useAppSelector((s) => s.auth.user);
+  const authInitialized = useAppSelector((s) => s.auth.isInitialized);
   const user = reduxUser || ctxUser;
   const wishlistItems = useAppSelector((s) => s.wishlist.items);
   const loading = useAppSelector((s) => s.wishlist.loading);
   const products = useAppSelector((s) => s.products.products);
 
   useEffect(() => {
-    if (user) {
+    // Only fetch wishlist after auth is initialized and user is authenticated
+    if (authInitialized && user) {
+      console.debug(
+        "[WishlistScreen] Auth initialized and user present, fetching wishlist",
+      );
       dispatch(fetchWishlist());
       dispatch(fetchProducts());
     }
-  }, [dispatch, user]);
+  }, [dispatch, user, authInitialized]);
 
   // Filter products that are in the wishlist
   const wishlistProducts = products.filter(

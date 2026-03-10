@@ -1,45 +1,37 @@
 "use client";
 
 import { useAuth } from "@/contexts/auth-context";
-import { useToast } from "@/contexts/toast-context";
-import { formatPrice as formatPriceUtil } from "@/lib/utils";
 import { store } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, fetchCart } from "@/store/slices/cartSlice";
-import type { Product as StoreProduct } from "@/store/slices/productsSlice";
 import {
-    addToWishlistAPI,
-    removeFromWishlistAPI,
+  addToWishlistAPI,
+  removeFromWishlistAPI,
 } from "@/store/slices/wishlistSlice";
-import type { Product as AppProduct } from "@/types/product";
+import type { Product } from "@/types/product";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
-    Alert,
-    Animated,
-    Image,
-    Modal,
-    Platform,
-    Pressable,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Animated,
+  Image,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 interface ProductCardProps {
-  // Accept product objects coming from either the plain app-wide type or
-  // the slice-specific type used by the Redux store.  They are largely
-  // compatible but the store version marks `image` optional which is why
-  // we perform a runtime check later.
-  product: AppProduct | StoreProduct;
+  product: Product;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
   const dispatch = useAppDispatch();
-  const { addToast } = useToast();
   const reduxUser = useAppSelector((s) => s.auth.user);
   const { user: ctxUser } = useAuth();
   const user = reduxUser || ctxUser;
@@ -52,7 +44,8 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const formatPrice = (p: any) => {
     if (p == null) return "";
-    return formatPriceUtil(p);
+    const s = String(p);
+    return s.startsWith("K") ? s : `K${s}`;
   };
 
   const handleWishlistToggle = () => {
@@ -70,10 +63,8 @@ export function ProductCard({ product }: ProductCardProps) {
 
     if (inWishlist) {
       dispatch(removeFromWishlistAPI(product.id));
-      addToast("Product removed from wishlist", "info");
     } else {
       dispatch(addToWishlistAPI(product.id));
-      addToast("Product added to wishlist successfully!", "success");
     }
   };
 
@@ -95,13 +86,13 @@ export function ProductCard({ product }: ProductCardProps) {
         const updatedState = store.getState();
         cartId = updatedState.cart.cart?.id;
       } catch (err: any) {
-        addToast("Failed to load cart", "error");
+        Alert.alert("Error", "Failed to load cart");
         return;
       }
     }
 
     if (!cartId) {
-      addToast("Could not initialize cart", "error");
+      Alert.alert("Error", "Could not initialize cart");
       return;
     }
 
@@ -114,11 +105,8 @@ export function ProductCard({ product }: ProductCardProps) {
       }),
     )
       .unwrap()
-      .then(() => {
-        addToast("Product added to cart successfully!", "success");
-      })
       .catch((err: any) => {
-        addToast(err?.message || "Failed to add to cart", "error");
+        Alert.alert("Error", err?.message || "Failed to add to cart");
       });
   };
 
@@ -140,17 +128,6 @@ export function ProductCard({ product }: ProductCardProps) {
     }).start();
   };
 
-  // Check if product is out of stock
-  const isOutOfStock = product.stock <= 0 || product.status === "inactive";
-
-  const handleCardPress = () => {
-    if (isOutOfStock) {
-      addToast("This product is currently out of stock", "warning");
-      return;
-    }
-    router.push(`/product/${product.id}`);
-  };
-
   return (
     <Pressable
       onPress={handleCardPress}
@@ -168,22 +145,12 @@ export function ProductCard({ product }: ProductCardProps) {
           {/* support both local requires and remote URIs */}
           <Image
             source={
-              // `image` may be undefined in some cases (store type).  Fall back
-              // to a blank string so React Native doesn't crash.
               typeof product.image === "string"
                 ? { uri: product.image }
-                : product.image || ""
+                : product.image
             }
             style={styles.image}
           />
-
-          {/* Out of Stock Overlay */}
-          {isOutOfStock && (
-            <View style={styles.outOfStockOverlay}>
-              <Text style={styles.outOfStockText}>Out of Stock</Text>
-            </View>
-          )}
-
           <Pressable
             style={styles.wishlistButton}
             onPress={handleWishlistToggle}
@@ -196,18 +163,18 @@ export function ProductCard({ product }: ProductCardProps) {
             />
           </Pressable>
 
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceBadgeText}>
-              K{formatPrice(product.price)}
-            </Text>
-          </View>
-
           <TouchableOpacity
             style={styles.viewButton}
             onPress={() => setShowImage(true)}
           >
             <Ionicons name="image" size={16} color="#fff" />
           </TouchableOpacity>
+
+          <View style={styles.priceBadge}>
+            <Text style={styles.priceBadgeText}>
+              {formatPrice(product.price)}
+            </Text>
+          </View>
         </View>
 
         <View style={styles.content}>
@@ -219,6 +186,29 @@ export function ProductCard({ product }: ProductCardProps) {
             <Ionicons name="star" size={14} color="#FFB800" />
             <Text style={styles.rating}>{product.rating}</Text>
             <Text style={styles.reviews}>({product.reviews})</Text>
+          </View>
+
+          <View style={styles.priceContainer}>
+            <Text style={styles.price}>K{product.price}</Text>
+            {product.originalPrice && (
+              <Text style={styles.originalPrice}>K{product.originalPrice}</Text>
+            )}
+          </View>
+
+          <View style={styles.actionsRow}>
+            <Pressable
+              style={styles.buyButton}
+              onPress={() => router.push(`/product/${product.id}?buy=true`)}
+            >
+              <Text style={styles.buyButtonText}>Buy</Text>
+            </Pressable>
+            <Pressable
+              style={styles.addButton}
+              onPress={handleAddToCart}
+              android_ripple={{ color: "rgba(255,255,255,0.12)" }}
+            >
+              <Ionicons name="cart-outline" size={16} color="#fff" />
+            </Pressable>
           </View>
         </View>
       </Animated.View>

@@ -1,15 +1,17 @@
 "use client";
 
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import {
-    Alert,
-    Linking,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const FAQ_ITEMS = [
   {
@@ -42,102 +44,119 @@ const FAQ_ITEMS = [
 export default function SupportScreen() {
   const handleWhatsAppContact = () => {
     const message = "Hi, I need help with my order";
-    const whatsappUrl = `whatsapp://send?phone=260972938174&text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `whatsapp://send?phone=260123456789&text=${encodeURIComponent(message)}`;
     Linking.openURL(whatsappUrl).catch(() => {
       Alert.alert("Error", "WhatsApp is not installed on your device");
     });
   };
 
   const handleEmailContact = () => {
-    Linking.openURL("mailto:princetechinnovationltd@gmail.com");
+    Linking.openURL("mailto:support@ecommerce.zm");
   };
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Contact Options */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Contact Us</Text>
-
-        <TouchableOpacity
-          style={styles.contactCard}
-          onPress={handleWhatsAppContact}
-        >
-          <View style={[styles.iconContainer, { backgroundColor: "#E8F5E9" }]}>
-            <Ionicons name="logo-whatsapp" size={32} color="#25D366" />
-          </View>
-          <View style={styles.contactInfo}>
-            <Text style={styles.contactTitle}>WhatsApp Support</Text>
-            <Text style={styles.contactSubtitle}>Chat with us instantly</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#666" />
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      {/* Header with Back Button */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={24} color="#000" />
         </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.contactCard}
-          onPress={handleEmailContact}
-        >
-          <View style={[styles.iconContainer, { backgroundColor: "#E3F2FD" }]}>
-            <Ionicons name="mail-outline" size={32} color="#2196F3" />
-          </View>
-          <View style={styles.contactInfo}>
-            <Text style={styles.contactTitle}>Email Support</Text>
-            <Text style={styles.contactSubtitle}>support@ecommerce.zm</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#666" />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.contactCard}
-          onPress={() => Linking.openURL("tel:+260771625844")}
-        >
-          <View style={[styles.iconContainer, { backgroundColor: "#FFF3E0" }]}>
-            <Ionicons name="call-outline" size={32} color="#FF9800" />
-          </View>
-          <View style={styles.contactInfo}>
-            <Text style={styles.contactTitle}>Phone Support</Text>
-            <Text style={styles.contactSubtitle}>+260 771625844</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="#666" />
-        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Help Center</Text>
+        <View style={{ width: 24 }} />
       </View>
 
-      {/* FAQ */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Contact Options */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Contact Us</Text>
 
-        {FAQ_ITEMS.map((item, index) => (
-          <View key={index} style={styles.faqItem}>
-            <Text style={styles.faqQuestion}>{item.question}</Text>
-            <Text style={styles.faqAnswer}>{item.answer}</Text>
-          </View>
-        ))}
-      </View>
+          <TouchableOpacity
+            style={styles.contactCard}
+            onPress={handleWhatsAppContact}
+          >
+            <View
+              style={[styles.iconContainer, { backgroundColor: "#E8F5E9" }]}
+            >
+              <Ionicons name="logo-whatsapp" size={32} color="#25D366" />
+            </View>
+            <View style={styles.contactInfo}>
+              <Text style={styles.contactTitle}>WhatsApp Support</Text>
+              <Text style={styles.contactSubtitle}>Chat with us instantly</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
 
-      {/* Quick Links */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Quick Links</Text>
+          <TouchableOpacity
+            style={styles.contactCard}
+            onPress={handleEmailContact}
+          >
+            <View
+              style={[styles.iconContainer, { backgroundColor: "#E3F2FD" }]}
+            >
+              <Ionicons name="mail-outline" size={32} color="#2196F3" />
+            </View>
+            <View style={styles.contactInfo}>
+              <Text style={styles.contactTitle}>Email Support</Text>
+              <Text style={styles.contactSubtitle}>support@ecommerce.zm</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
 
-        <TouchableOpacity style={styles.linkItem}>
-          <Text style={styles.linkText}>Shipping Policy</Text>
-          <Ionicons name="chevron-forward" size={16} color="#666" />
-        </TouchableOpacity>
+          <TouchableOpacity style={styles.contactCard}>
+            <View
+              style={[styles.iconContainer, { backgroundColor: "#FFF3E0" }]}
+            >
+              <Ionicons name="call-outline" size={32} color="#FF9800" />
+            </View>
+            <View style={styles.contactInfo}>
+              <Text style={styles.contactTitle}>Phone Support</Text>
+              <Text style={styles.contactSubtitle}>+260 123 456 789</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity style={styles.linkItem}>
-          <Text style={styles.linkText}>Return Policy</Text>
-          <Ionicons name="chevron-forward" size={16} color="#666" />
-        </TouchableOpacity>
+        {/* FAQ */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
 
-        <TouchableOpacity style={styles.linkItem}>
-          <Text style={styles.linkText}>Privacy Policy</Text>
-          <Ionicons name="chevron-forward" size={16} color="#666" />
-        </TouchableOpacity>
+          {FAQ_ITEMS.map((item, index) => (
+            <View key={index} style={styles.faqItem}>
+              <Text style={styles.faqQuestion}>{item.question}</Text>
+              <Text style={styles.faqAnswer}>{item.answer}</Text>
+            </View>
+          ))}
+        </View>
 
-        <TouchableOpacity style={styles.linkItem}>
-          <Text style={styles.linkText}>Terms of Service</Text>
-          <Ionicons name="chevron-forward" size={16} color="#666" />
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+        {/* Quick Links */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Quick Links</Text>
+
+          <TouchableOpacity style={styles.linkItem}>
+            <Text style={styles.linkText}>Shipping Policy</Text>
+            <Ionicons name="chevron-forward" size={16} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.linkItem}>
+            <Text style={styles.linkText}>Return Policy</Text>
+            <Ionicons name="chevron-forward" size={16} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.linkItem}>
+            <Text style={styles.linkText}>Privacy Policy</Text>
+            <Ionicons name="chevron-forward" size={16} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.linkItem}>
+            <Text style={styles.linkText}>Terms of Service</Text>
+            <Ionicons name="chevron-forward" size={16} color="#666" />
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -145,6 +164,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f8f8",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#eee",
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#000",
+  },
+  scrollView: {
+    flex: 1,
   },
   section: {
     backgroundColor: "#fff",

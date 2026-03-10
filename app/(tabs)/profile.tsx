@@ -11,30 +11,34 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
   const { user: ctxUser, logout: ctxLogout } = useAuth();
   const reduxUser = useAppSelector((s) => s.auth.user);
+  const authInitialized = useAppSelector((s) => s.auth.isInitialized);
   const dispatch = useAppDispatch();
   const totalOrders = useAppSelector((s) => s.orders.totalOrders);
   const totalReviews = useAppSelector((s) => s.reviews.totalReviews);
   const wishlistItems = useAppSelector((s) => s.wishlist.items);
 
   useEffect(() => {
-    // Only fetch user-specific data when authenticated
-    if (reduxUser || ctxUser) {
+    // Only fetch data after auth is initialized
+    if (authInitialized) {
       dispatch(fetchOrderCount());
       dispatch(fetchReviewCount());
-      dispatch(fetchWishlist());
+      if (reduxUser || ctxUser) {
+        dispatch(fetchWishlist());
+      }
     }
-  }, [dispatch, reduxUser, ctxUser]);
+  }, [dispatch, authInitialized, reduxUser, ctxUser]);
 
   // Use Redux user if available, otherwise fall back to context user
   const user = reduxUser
@@ -94,7 +98,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <SharedHeader title="My Profile" showSearch={false} />
       <ScrollView style={styles.container}>
         {/* Profile Header */}
@@ -155,6 +159,17 @@ export default function ProfileScreen() {
 
           <TouchableOpacity
             style={styles.menuItem}
+            onPress={() => router.push("/saved-addresses")}
+          >
+            <View style={styles.menuLeft}>
+              <Ionicons name="location-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>Saved Addresses</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
             onPress={() => router.push("/payment-methods")}
           >
             <View style={styles.menuLeft}>
@@ -193,6 +208,17 @@ export default function ProfileScreen() {
             </View>
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/terms")}
+          >
+            <View style={styles.menuLeft}>
+              <Ionicons name="document-text-outline" size={24} color="#000" />
+              <Text style={styles.menuText}>Terms & Conditions</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#666" />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.section}>
@@ -202,7 +228,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </>
+    </SafeAreaView>
   );
 }
 

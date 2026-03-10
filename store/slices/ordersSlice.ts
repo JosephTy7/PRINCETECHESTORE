@@ -108,20 +108,20 @@ export const createOrder = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
-      // Map the items to match backend expectations
-      const mappedItems = data.items.map((item) => ({
-        product: item.product_id || item.product,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        unit_type: item.unit_type,
-      }));
+      // Log the incoming data for debugging
+      console.log("Creating order with data:", JSON.stringify(data, null, 2));
 
       const orderData = {
-        items: mappedItems,
+        items: data.items,
         shipping_address: data.shipping_address,
         billing_address: data.billing_address,
         payment_method: data.payment_method,
       };
+
+      console.log(
+        "Sending orderData to API:",
+        JSON.stringify(orderData, null, 2),
+      );
 
       const order = await apiClient.post<Order>("/orders/", orderData);
       return order;

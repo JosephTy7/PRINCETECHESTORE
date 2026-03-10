@@ -1,25 +1,24 @@
 "use client";
 
 import { useAuth } from "@/contexts/auth-context";
-import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-    fetchCart,
-    removeFromCart,
-    updateCartItem,
+  fetchCart,
+  removeFromCart,
+  updateCartItem,
 } from "@/store/slices/cartSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
-    Alert,
-    FlatList,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Alert,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -112,7 +111,7 @@ export default function CartScreen() {
         <FlatList
           scrollEnabled={false}
           data={items}
-          keyExtractor={(item, index) => `${item.id}-${index}`}
+          keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => (
             <View style={styles.cartItem}>
@@ -133,20 +132,20 @@ export default function CartScreen() {
                     {item.product_description}
                   </Text>
                 )}
-                {(() => {
-                  const rating = Number(item.product_rating);
-                  if (Number.isFinite(rating) && rating > 0) {
-                    return (
-                      <View style={styles.ratingContainer}>
-                        <Ionicons name="star" size={14} color="#ffd700" />
-                        <Text style={styles.rating}>{rating.toFixed(1)}</Text>
-                      </View>
-                    );
-                  }
-                  return null;
-                })()}
+                {item.product_rating && item.product_rating > 0 && (
+                  <View style={styles.ratingContainer}>
+                    <Ionicons name="star" size={14} color="#ffd700" />
+                    <Text style={styles.rating}>
+                      {item.product_rating.toFixed(1)}
+                    </Text>
+                  </View>
+                )}
                 <Text style={styles.price}>
-                  K{(Number(item.price) || 0).toFixed(2)}
+                  K
+                  {(Number(item.price) || 0).toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
                 </Text>
 
                 <View style={styles.quantityContainer}>
@@ -215,7 +214,9 @@ export default function CartScreen() {
       <View style={styles.footer}>
         <View style={styles.totalContainer}>
           <Text style={styles.totalLabel}>Total:</Text>
-          <Text style={styles.totalPrice}>K{formatPrice(totalPrice || 0)}</Text>
+          <Text style={styles.totalPrice}>
+            K{(Number(totalPrice) || 0).toFixed(2)}
+          </Text>
         </View>
         <TouchableOpacity
           style={styles.checkoutButton}

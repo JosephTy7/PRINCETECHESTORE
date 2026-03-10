@@ -34,9 +34,12 @@ export const fetchWishlist = createAsyncThunk(
   "wishlist/fetchWishlist",
   async (_, { rejectWithValue }) => {
     try {
+      console.debug("[WishlistSlice] Attempting to fetch wishlist...");
       const response = await apiClient.get<Wishlist>("wishlists/me/");
+      console.debug("[WishlistSlice] Wishlist fetched successfully:", response);
       return response;
     } catch (error: any) {
+      console.error("[WishlistSlice] Failed to fetch wishlist:", error);
       return rejectWithValue(error.message || "Failed to fetch wishlist");
     }
   },

@@ -49,6 +49,7 @@ export default function ProductDetailsScreen() {
   const cart = useAppSelector((s) => s.cart.cart);
   const wishlist = useAppSelector((s) => s.wishlist.items);
   const reduxUser = useAppSelector((s) => s.auth.user);
+  const authInitialized = useAppSelector((s) => s.auth.isInitialized);
   const { user: ctxUser } = useAuth();
   const user = reduxUser || ctxUser;
 
@@ -81,19 +82,21 @@ export default function ProductDetailsScreen() {
           console.warn("[ProductDetails] fetchProductById error", err),
         );
 
-      // fetch cart for add-to-cart operations only if user is authenticated
-      if (user) {
+      // fetch cart and wishlist only if user is authenticated AND auth is initialized
+      if (authInitialized && user) {
+        console.debug(
+          "[ProductDetails] Auth initialized and user present, fetching cart and wishlist",
+        );
         dispatch(fetchCart()).catch((err: any) =>
           console.warn("[ProductDetails] fetchCart error", err),
         );
 
-        // fetch wishlist if user is logged in
         dispatch(fetchWishlist()).catch((err: any) =>
           console.warn("[ProductDetails] fetchWishlist error", err),
         );
       }
     }
-  }, [dispatch, productId, user]);
+  }, [dispatch, productId, user, authInitialized]);
 
   const product = selectedProduct;
 

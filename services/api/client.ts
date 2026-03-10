@@ -44,9 +44,13 @@ class ApiClient {
             config.headers.Authorization = `Bearer ${token}`;
             // also set default for subsequent requests
             this.client.defaults.headers.common.Authorization = `Bearer ${token}`;
-            console.debug("[ApiClient] Attached access token to request");
-          } else {
             console.debug(
+              "[ApiClient] Attached access token to request",
+              config.url,
+              `(token length: ${token.length})`,
+            );
+          } else {
+            console.warn(
               "[ApiClient] No access token available for request to",
               config.url,
             );
@@ -71,19 +75,26 @@ class ApiClient {
           try {
             const refreshToken = await AsyncStorage.getItem("refresh_token");
             if (refreshToken) {
-              const response = await axios.post(`${API_BASE_URL}/refresh/`, {
+              const response = await axios.post(`${API_BASE_URL}refresh/`, {
                 refresh: refreshToken,
               });
 
               await AsyncStorage.setItem("access_token", response.data.access);
               this.client.defaults.headers.common.Authorization = `Bearer ${response.data.access}`;
+              console.debug("[ApiClient] Token refreshed successfully");
 
               return this.client(originalRequest);
+            } else {
+              console.warn(
+                "[ApiClient] No refresh token available, clearing auth",
+              );
+              await AsyncStorage.removeItem("access_token");
+              await AsyncStorage.removeItem("refresh_token");
             }
           } catch (refreshError) {
+            console.error("[ApiClient] Token refresh failed:", refreshError);
             await AsyncStorage.removeItem("access_token");
             await AsyncStorage.removeItem("refresh_token");
-            // Trigger logout logic here if needed
           }
         }
 
@@ -161,4 +172,3 @@ class ApiClient {
 
 export const apiClient = new ApiClient();
 export type { ApiError };
-

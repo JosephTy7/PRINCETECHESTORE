@@ -1,59 +1,68 @@
 "use client";
 
-import { formatPrice } from "@/lib/utils";
+import {
+  useAirtelMoneyPayment,
+  useMtnMoneyPayment,
+  useZamtelMoneyPayment,
+} from "@/hooks/use-payment";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { checkoutCart, clearCart, fetchCart } from "@/store/slices/cartSlice";
 import { createOrder } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 const PAYMENT_METHODS = [
   {
     id: "card",
-    name: "Credit/Debit Card - Coming Soon",
+    name: "Credit/Debit Card",
     icon: "card-outline",
-    disabled: true,
+    available: false,
   },
   {
     id: "bank",
-    name: "Bank Transfer - Coming Soon",
+    name: "Bank Transfer",
     icon: "business-outline",
-    disabled: true,
+    available: false,
   },
   {
     id: "mtn",
-    name: "MTN Mobile Money - Coming Soon",
+    name: "MTN Mobile Money",
     icon: "phone-portrait-outline",
-    disabled: true,
+    available: true,
   },
   {
     id: "airtel",
-    name: "Airtel Money - Coming Soon",
+    name: "Airtel Money",
     icon: "phone-portrait-outline",
-    disabled: true,
+    available: true,
   },
   {
     id: "zamtel",
-    name: "Zamtel Kwacha - Coming Soon",
+    name: "Zamtel Kwacha",
     icon: "phone-portrait-outline",
-    disabled: true,
+    available: true,
   },
   {
     id: "cod",
     name: "Cash on Delivery",
     icon: "cash-outline",
-    disabled: false,
+    available: true,
   },
 ];
 
@@ -66,6 +75,26 @@ export default function CheckoutScreen() {
   );
   const dispatch = useAppDispatch();
   const orderLoading = useAppSelector((s) => s.orders.loading);
+  const insets = useSafeAreaInsets();
+
+  // Payment hooks
+  const {
+    initiateAirtelMoneyPayment,
+    loading: airtelLoading,
+    error: airtelError,
+  } = useAirtelMoneyPayment();
+
+  const {
+    initiateMtnMoneyPayment,
+    loading: mtnLoading,
+    error: mtnError,
+  } = useMtnMoneyPayment();
+
+  const {
+    initiateZamtelMoneyPayment,
+    loading: zamtelLoading,
+    error: zamtelError,
+  } = useZamtelMoneyPayment();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -83,9 +112,22 @@ export default function CheckoutScreen() {
   const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
 
-  const total = totalPrice;
+  const [airtelPhoneNumber, setAirtelPhoneNumber] = useState("");
+  const [mtnPhoneNumber, setMtnPhoneNumber] = useState("");
+  const [zamtelPhoneNumber, setZamtelPhoneNumber] = useState("");
+
+  const deliveryFee = 50;
+  const total = totalPrice + deliveryFee;
 
   const handlePlaceOrder = async () => {
+    if (!items || items.length === 0) {
+      Alert.alert(
+        "Error",
+        "Your cart is empty. Please add items before checkout.",
+      );
+      return;
+    }
+
     if (!firstName || !lastName || !phone || !address) {
       Alert.alert("Error", "Please fill in all required fields");
       return;
@@ -113,29 +155,291 @@ export default function CheckoutScreen() {
       }
     }
 
+    if (selectedPayment === "airtel") {
+      if (!airtelPhoneNumber) {
+        Alert.alert("Error", "Please enter your Airtel Money phone number");
+        return;
+      }
+      if (airtelPhoneNumber.length < 10) {
+        Alert.alert("Error", "Please enter a valid phone number");
+        return;
+      }
+    }
+
+    if (selectedPayment === "mtn") {
+      if (!mtnPhoneNumber) {
+        Alert.alert("Error", "Please enter your MTN Mobile Money phone number");
+        return;
+      }
+      if (mtnPhoneNumber.length < 10) {
+        Alert.alert("Error", "Please enter a valid phone number");
+        return;
+      }
+    }
+
+    if (selectedPayment === "zamtel") {
+      if (!zamtelPhoneNumber) {
+        Alert.alert("Error", "Please enter your Zamtel Kwacha phone number");
+        return;
+      }
+      if (zamtelPhoneNumber.length < 10) {
+        Alert.alert("Error", "Please enter a valid phone number");
+        return;
+      }
+    }
+
     try {
-      const result = await dispatch(
-        createOrder({
-          items: items.map((it) => ({
-            product_id: it.product,
-            quantity: it.quantity,
-            unit_price: it.unit_price || it.price,
-            unit_type: it.unit_type || "small",
-          })),
-          shipping_address: `${address}, ${landmark}`,
-          billing_address: `${address}, ${landmark}`,
-          payment_method: selectedPayment,
-        }),
-      ).unwrap();
+      // Handle mobile money payments separately - create order first, then initiate payment
+      if (selectedPayment === "airtel") {
+        try {
+          // First create the order using checkoutCart (same as other payments)
+          const orderResult = await dispatch(
+            checkoutCart({
+              cartId: cart!.id,
+              shipping_address: `${address}, ${landmark}`,
+              billing_address: `${address}, ${landmark}`,
+            }),
+          ).unwrap();
 
-      // order created successfully; cart remains until backend endpoint available
+          console.log("Order created for Airtel Money payment:", orderResult);
 
-      Alert.alert("Order Placed!", "Your order has been placed successfully", [
-        {
-          text: "Track Order",
-          onPress: () => router.replace(`/order/${result.id}`),
-        },
-      ]);
+          // Refresh cart state from server (server should have cleared it)
+          try {
+            await dispatch(fetchCart()).unwrap();
+            console.log("Cart refreshed after checkout");
+          } catch (e) {
+            console.log("Failed to refresh cart after checkout", e);
+          }
+
+          // Now initiate Airtel Money payment with the created order ID
+          const response = await initiateAirtelMoneyPayment({
+            order_id: orderResult.id,
+            amount: total,
+            phone_number: airtelPhoneNumber,
+            customer_email: phone,
+            customer_name: `${firstName} ${lastName}`,
+            currency: "INR",
+          });
+
+          Alert.alert(
+            "Payment Initiated",
+            "Your Airtel Money payment has been initiated. Please complete the transaction on your phone.",
+            [
+              {
+                text: "Track Order",
+                onPress: () => router.replace(`/order/${orderResult.id}`),
+              },
+            ],
+          );
+          return;
+        } catch (airtelErr: any) {
+          console.log("Airtel Money payment error:", airtelErr);
+          Alert.alert(
+            "Airtel Money Error",
+            airtelErr?.message || "Failed to initiate Airtel Money payment",
+          );
+          return;
+        }
+      }
+
+      if (selectedPayment === "mtn") {
+        try {
+          // First create the order using checkoutCart (same as other payments)
+          const orderResult = await dispatch(
+            checkoutCart({
+              cartId: cart!.id,
+              shipping_address: `${address}, ${landmark}`,
+              billing_address: `${address}, ${landmark}`,
+            }),
+          ).unwrap();
+
+          console.log(
+            "Order created for MTN Mobile Money payment:",
+            orderResult,
+          );
+
+          // Refresh cart state from server (server should have cleared it)
+          try {
+            await dispatch(fetchCart()).unwrap();
+            console.log("Cart refreshed after checkout");
+          } catch (e) {
+            console.log("Failed to refresh cart after checkout", e);
+          }
+
+          // Now initiate MTN Mobile Money payment with the created order ID
+          const response = await initiateMtnMoneyPayment({
+            order_id: orderResult.id,
+            amount: total,
+            phone_number: mtnPhoneNumber,
+            customer_email: phone,
+            customer_name: `${firstName} ${lastName}`,
+            currency: "ZMW",
+          });
+
+          Alert.alert(
+            "Payment Initiated",
+            "Your MTN Mobile Money payment has been initiated. Please complete the transaction on your phone.",
+            [
+              {
+                text: "Track Order",
+                onPress: () => router.replace(`/order/${orderResult.id}`),
+              },
+            ],
+          );
+          return;
+        } catch (mtnErr: any) {
+          console.log("MTN Mobile Money payment error:", mtnErr);
+          Alert.alert(
+            "MTN Mobile Money Error",
+            mtnErr?.message || "Failed to initiate MTN Mobile Money payment",
+          );
+          return;
+        }
+      }
+
+      if (selectedPayment === "zamtel") {
+        try {
+          // First create the order using checkoutCart (same as other payments)
+          const orderResult = await dispatch(
+            checkoutCart({
+              cartId: cart!.id,
+              shipping_address: `${address}, ${landmark}`,
+              billing_address: `${address}, ${landmark}`,
+            }),
+          ).unwrap();
+
+          console.log("Order created for Zamtel Kwacha payment:", orderResult);
+
+          // Refresh cart state from server (server should have cleared it)
+          try {
+            await dispatch(fetchCart()).unwrap();
+            console.log("Cart refreshed after checkout");
+          } catch (e) {
+            console.log("Failed to refresh cart after checkout", e);
+          }
+
+          // Now initiate Zamtel Kwacha payment with the created order ID
+          const response = await initiateZamtelMoneyPayment({
+            order_id: orderResult.id,
+            amount: total,
+            phone_number: zamtelPhoneNumber,
+            customer_email: phone,
+            customer_name: `${firstName} ${lastName}`,
+            currency: "ZMW",
+          });
+
+          Alert.alert(
+            "Payment Initiated",
+            "Your Zamtel Kwacha payment has been initiated. Please complete the transaction on your phone.",
+            [
+              {
+                text: "Track Order",
+                onPress: () => router.replace(`/order/${orderResult.id}`),
+              },
+            ],
+          );
+          return;
+        } catch (zamtelErr: any) {
+          console.log("Zamtel Kwacha payment error:", zamtelErr);
+          Alert.alert(
+            "Zamtel Kwacha Error",
+            zamtelErr?.message || "Failed to initiate Zamtel Kwacha payment",
+          );
+          return;
+        }
+      }
+
+      const mappedItems = items.map((it) => ({
+        product: it.product,
+        quantity: it.quantity,
+        unit_price: Number(it.unit_price || it.price),
+      }));
+
+      console.log("Cart state:", cart);
+      console.log("Items array:", items);
+      console.log("Items being sent:", JSON.stringify(mappedItems, null, 2));
+
+      try {
+        const result = await dispatch(
+          checkoutCart({
+            cartId: cart!.id,
+            shipping_address: `${address}, ${landmark}`,
+            billing_address: `${address}, ${landmark}`,
+          }),
+        ).unwrap();
+
+        console.log("Order created (server-side):", result);
+
+        // Refresh cart state from server (server should have cleared it)
+        try {
+          await dispatch(fetchCart()).unwrap();
+          console.log("Cart refreshed after checkout");
+        } catch (e) {
+          console.log("Failed to refresh cart after checkout", e);
+        }
+
+        Alert.alert(
+          "Order Placed!",
+          "Your order has been placed successfully",
+          [
+            {
+              text: "Track Order",
+              onPress: () => router.replace(`/order/${result.id}`),
+            },
+          ],
+        );
+      } catch (err: any) {
+        console.log("Checkout endpoint error:", err);
+        const isNotFound =
+          err?.status === 404 ||
+          (err?.message && String(err.message).includes("404")) ||
+          (err?.data &&
+            typeof err.data === "string" &&
+            err.data.includes("Page not found"));
+
+        if (isNotFound) {
+          // Fallback: create order via /orders/ endpoint (client-driven)
+          try {
+            const mappedItems = items.map((it) => ({
+              product: it.product,
+              quantity: it.quantity,
+              unit_price: Number(it.unit_price || it.price),
+            }));
+
+            const result = await dispatch(
+              createOrder({
+                items: mappedItems,
+                shipping_address: `${address}, ${landmark}`,
+                billing_address: `${address}, ${landmark}`,
+                payment_method: selectedPayment,
+              }),
+            ).unwrap();
+
+            // Clear cart client-side
+            if (cart?.id) {
+              await dispatch(clearCart(cart.id)).unwrap();
+            }
+
+            Alert.alert(
+              "Order Placed!",
+              "Your order has been placed successfully",
+              [
+                {
+                  text: "Track Order",
+                  onPress: () => router.replace(`/order/${result.id}`),
+                },
+              ],
+            );
+            return;
+          } catch (e: any) {
+            console.log("Fallback createOrder failed:", e);
+            Alert.alert("Error", e?.message || "Failed to place order");
+            return;
+          }
+        }
+
+        Alert.alert("Error", err?.message || "Failed to place order");
+      }
     } catch (error: any) {
       Alert.alert("Error", error || "Failed to place order");
     }
@@ -157,281 +461,437 @@ export default function CheckoutScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
-    >
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={styles.content}>
-          {/* Delivery Information */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Delivery Information</Text>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#000" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Checkout</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.container}
+      >
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={styles.content}>
+            {/* Delivery Information */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Delivery Information</Text>
 
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, styles.halfWidth]}>
-                <Text style={styles.label}>First Name *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter first name"
-                  value={firstName}
-                  onChangeText={setFirstName}
-                />
-              </View>
-
-              <View style={[styles.inputGroup, styles.halfWidth]}>
-                <Text style={styles.label}>Last Name *</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter last name"
-                  value={lastName}
-                  onChangeText={setLastName}
-                />
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Phone Number *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Enter phone number"
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Delivery Address *</Text>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                placeholder="Enter your delivery address"
-                value={address}
-                onChangeText={setAddress}
-                multiline
-                numberOfLines={3}
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Landmark (Optional)</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g., Near Manda Hill Mall"
-                value={landmark}
-                onChangeText={setLandmark}
-              />
-            </View>
-          </View>
-
-          {/* Payment Method */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Payment Method</Text>
-
-            {PAYMENT_METHODS.map((method) => (
-              <TouchableOpacity
-                key={method.id}
-                style={[
-                  styles.paymentOption,
-                  selectedPayment === method.id && styles.paymentOptionActive,
-                  method.disabled && styles.paymentOptionDisabled,
-                ]}
-                onPress={() =>
-                  !method.disabled && setSelectedPayment(method.id)
-                }
-                disabled={method.disabled}
-              >
-                <View style={styles.paymentLeft}>
-                  <Ionicons
-                    name={method.icon as any}
-                    size={24}
-                    color={method.disabled ? "#999" : "#000"}
+              <View style={styles.row}>
+                <View style={[styles.inputGroup, styles.halfWidth]}>
+                  <Text style={styles.label}>First Name *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter first name"
+                    value={firstName}
+                    onChangeText={setFirstName}
                   />
-                  <Text
+                </View>
+
+                <View style={[styles.inputGroup, styles.halfWidth]}>
+                  <Text style={styles.label}>Last Name *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter last name"
+                    value={lastName}
+                    onChangeText={setLastName}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Phone Number *</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter phone number"
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                />
+              </View>
+
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Delivery Address *</Text>
+                <TextInput
+                  style={[styles.input, styles.textArea]}
+                  placeholder="Enter your delivery address"
+                  value={address}
+                  onChangeText={setAddress}
+                  multiline
+                  numberOfLines={3}
+                />
+              </View>
+
+              <View style={styles.inputGroup}>
+                <Text style={styles.label}>Landmark (Optional)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g., Near Manda Hill Mall"
+                  value={landmark}
+                  onChangeText={setLandmark}
+                />
+              </View>
+            </View>
+
+            {/* Payment Method */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Payment Method</Text>
+
+              {PAYMENT_METHODS.map((method) => (
+                <TouchableOpacity
+                  key={method.id}
+                  style={[
+                    styles.paymentOption,
+                    selectedPayment === method.id && styles.paymentOptionActive,
+                    !method.available && styles.paymentOptionDisabled,
+                  ]}
+                  onPress={() =>
+                    method.available
+                      ? setSelectedPayment(method.id)
+                      : Alert.alert(
+                          "Coming Soon",
+                          `${method.name} will be available soon.`,
+                        )
+                  }
+                  disabled={!method.available}
+                >
+                  <View style={styles.paymentLeft}>
+                    <Ionicons
+                      name={method.icon as any}
+                      size={24}
+                      color={method.available ? "#000" : "#999"}
+                    />
+                    <Text
+                      style={[
+                        styles.paymentName,
+                        !method.available && styles.textDisabled,
+                      ]}
+                    >
+                      {method.name}
+                    </Text>
+                  </View>
+                  <View
                     style={[
-                      styles.paymentName,
-                      method.disabled && styles.paymentNameDisabled,
+                      styles.radio,
+                      selectedPayment === method.id && styles.radioActive,
+                      !method.available && styles.radioDisabled,
                     ]}
                   >
-                    {method.name}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.radio,
-                    selectedPayment === method.id && styles.radioActive,
-                  ]}
-                >
-                  {selectedPayment === method.id && (
-                    <View style={styles.radioDot} />
+                    {selectedPayment === method.id && method.available && (
+                      <View style={styles.radioDot} />
+                    )}
+                  </View>
+                  {!method.available && (
+                    <Text style={styles.comingSoonText}>Coming Soon</Text>
                   )}
-                </View>
-              </TouchableOpacity>
-            ))}
+                </TouchableOpacity>
+              ))}
 
-            {selectedPayment === "card" && (
-              <View style={styles.paymentForm}>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Card Number *</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="1234 5678 9012 3456"
-                    value={cardNumber}
-                    onChangeText={formatCardNumber}
-                    keyboardType="number-pad"
-                    maxLength={19}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Cardholder Name *</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Name on card"
-                    value={cardName}
-                    onChangeText={setCardName}
-                  />
-                </View>
-
-                <View style={styles.row}>
-                  <View style={[styles.inputGroup, styles.halfWidth]}>
-                    <Text style={styles.label}>Expiry Date *</Text>
+              {selectedPayment === "card" && (
+                <View style={styles.paymentForm}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Card Number *</Text>
                     <TextInput
                       style={styles.input}
-                      placeholder="MM/YY"
-                      value={cardExpiry}
-                      onChangeText={formatExpiry}
+                      placeholder="1234 5678 9012 3456"
+                      value={cardNumber}
+                      onChangeText={formatCardNumber}
                       keyboardType="number-pad"
-                      maxLength={5}
+                      maxLength={19}
                     />
                   </View>
 
-                  <View style={[styles.inputGroup, styles.halfWidth]}>
-                    <Text style={styles.label}>CVV *</Text>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Cardholder Name *</Text>
                     <TextInput
                       style={styles.input}
-                      placeholder="123"
-                      value={cardCVV}
-                      onChangeText={setCardCVV}
-                      keyboardType="number-pad"
-                      maxLength={3}
-                      secureTextEntry
+                      placeholder="Name on card"
+                      value={cardName}
+                      onChangeText={setCardName}
                     />
                   </View>
+
+                  <View style={styles.row}>
+                    <View style={[styles.inputGroup, styles.halfWidth]}>
+                      <Text style={styles.label}>Expiry Date *</Text>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="MM/YY"
+                        value={cardExpiry}
+                        onChangeText={formatExpiry}
+                        keyboardType="number-pad"
+                        maxLength={5}
+                      />
+                    </View>
+
+                    <View style={[styles.inputGroup, styles.halfWidth]}>
+                      <Text style={styles.label}>CVV *</Text>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="123"
+                        value={cardCVV}
+                        onChangeText={setCardCVV}
+                        keyboardType="number-pad"
+                        maxLength={3}
+                        secureTextEntry
+                      />
+                    </View>
+                  </View>
                 </View>
-              </View>
-            )}
+              )}
 
-            {selectedPayment === "bank" && (
-              <View style={styles.paymentForm}>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Bank Name *</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g., Zanaco, FNB, Stanbic"
-                    value={bankName}
-                    onChangeText={setBankName}
-                  />
-                </View>
+              {selectedPayment === "bank" && (
+                <View style={styles.paymentForm}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Bank Name *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g., Zanaco, FNB, Stanbic"
+                      value={bankName}
+                      onChangeText={setBankName}
+                    />
+                  </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Account Number *</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Enter account number"
-                    value={accountNumber}
-                    onChangeText={setAccountNumber}
-                    keyboardType="number-pad"
-                  />
-                </View>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Account Number *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter account number"
+                      value={accountNumber}
+                      onChangeText={setAccountNumber}
+                      keyboardType="number-pad"
+                    />
+                  </View>
 
-                <View style={styles.bankInfo}>
-                  <Ionicons
-                    name="information-circle-outline"
-                    size={20}
-                    color="#666"
-                  />
-                  <Text style={styles.bankInfoText}>
-                    You will receive bank details via SMS to complete the
-                    transfer
-                  </Text>
-                </View>
-              </View>
-            )}
-          </View>
-
-          {/* Promo Code */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Promo Code</Text>
-            <View style={styles.promoContainer}>
-              <TextInput
-                style={styles.promoInput}
-                placeholder="Enter promo code"
-                value={promoCode}
-                onChangeText={setPromoCode}
-              />
-              <TouchableOpacity style={styles.applyButton}>
-                <Text style={styles.applyButtonText}>Apply</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Order Summary */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Order Summary</Text>
-
-            {items.length === 0 ? (
-              <Text style={{ color: "#999", marginBottom: 8 }}>
-                No items in cart.
-              </Text>
-            ) : (
-              <View style={{ marginBottom: 12 }}>
-                {items.map((item) => (
-                  <View
-                    key={item.id}
-                    style={{
-                      flexDirection: "row",
-                      justifyContent: "space-between",
-                      marginBottom: 4,
-                    }}
-                  >
-                    <Text style={{ flex: 1, color: "#333" }} numberOfLines={1}>
-                      {item.product_name || `Product ${item.product}`} x
-                      {item.quantity}
-                    </Text>
-                    <Text style={{ color: "#000", fontWeight: "500" }}>
-                      K{formatPrice(Number(item.price) * Number(item.quantity))}
+                  <View style={styles.bankInfo}>
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={20}
+                      color="#666"
+                    />
+                    <Text style={styles.bankInfoText}>
+                      You will receive bank details via SMS to complete the
+                      transfer
                     </Text>
                   </View>
-                ))}
+                </View>
+              )}
+
+              {selectedPayment === "airtel" && (
+                <View style={styles.paymentForm}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>
+                      Airtel Money Phone Number *
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter your registered Airtel Money number"
+                      value={airtelPhoneNumber}
+                      onChangeText={setAirtelPhoneNumber}
+                      keyboardType="phone-pad"
+                      placeholderTextColor="#999"
+                    />
+                  </View>
+
+                  <View style={styles.bankInfo}>
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={20}
+                      color="#666"
+                    />
+                    <Text style={styles.bankInfoText}>
+                      Payment will be initiated to your Airtel Money account.
+                      You will receive a prompt on your phone to confirm.
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {selectedPayment === "mtn" && (
+                <View style={styles.paymentForm}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>
+                      MTN Mobile Money Phone Number *
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter your registered MTN Mobile Money number"
+                      value={mtnPhoneNumber}
+                      onChangeText={setMtnPhoneNumber}
+                      keyboardType="phone-pad"
+                      placeholderTextColor="#999"
+                    />
+                  </View>
+
+                  <View style={styles.bankInfo}>
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={20}
+                      color="#666"
+                    />
+                    <Text style={styles.bankInfoText}>
+                      Payment will be initiated to your MTN Mobile Money
+                      account. You will receive a prompt on your phone to
+                      confirm.
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {selectedPayment === "zamtel" && (
+                <View style={styles.paymentForm}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>
+                      Zamtel Kwacha Phone Number *
+                    </Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter your registered Zamtel Kwacha number"
+                      value={zamtelPhoneNumber}
+                      onChangeText={setZamtelPhoneNumber}
+                      keyboardType="phone-pad"
+                      placeholderTextColor="#999"
+                    />
+                  </View>
+
+                  <View style={styles.bankInfo}>
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={20}
+                      color="#666"
+                    />
+                    <Text style={styles.bankInfoText}>
+                      Payment will be initiated to your Zamtel Kwacha account.
+                      You will receive a prompt on your phone to confirm.
+                    </Text>
+                  </View>
+                </View>
+              )}
+            </View>
+
+            {/* Promo Code */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Promo Code</Text>
+              <View style={styles.promoContainer}>
+                <TextInput
+                  style={styles.promoInput}
+                  placeholder="Enter promo code"
+                  value={promoCode}
+                  onChangeText={setPromoCode}
+                />
+                <TouchableOpacity style={styles.applyButton}>
+                  <Text style={styles.applyButtonText}>Apply</Text>
+                </TouchableOpacity>
               </View>
-            )}
+            </View>
 
-            <View style={styles.divider} />
+            {/* Order Summary */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Order Summary</Text>
 
-            <View style={styles.summaryRow}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>K{formatPrice(total)}</Text>
+              {items.length === 0 ? (
+                <Text style={{ color: "#999", marginBottom: 8 }}>
+                  No items in cart.
+                </Text>
+              ) : (
+                <View style={{ marginBottom: 12 }}>
+                  {items.map((item) => (
+                    <View
+                      key={item.id}
+                      style={{
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        marginBottom: 4,
+                      }}
+                    >
+                      <Text
+                        style={{ flex: 1, color: "#333" }}
+                        numberOfLines={1}
+                      >
+                        {item.product_name || `Product ${item.product}`} x
+                        {item.quantity}
+                      </Text>
+                      <Text style={{ color: "#000", fontWeight: "500" }}>
+                        K
+                        {(
+                          Number(item.price) * Number(item.quantity)
+                        ).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Subtotal</Text>
+                <Text style={styles.summaryValue}>
+                  K
+                  {totalPrice.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </Text>
+              </View>
+
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Delivery Fee</Text>
+                <Text style={styles.summaryValue}>
+                  K
+                  {deliveryFee.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </Text>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.summaryRow}>
+                <Text style={styles.totalLabel}>Total</Text>
+                <Text style={styles.totalValue}>
+                  K
+                  {total.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </Text>
+              </View>
             </View>
           </View>
+        </ScrollView>
+
+        {/* Place Order Button */}
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={styles.placeOrderButton}
+            onPress={handlePlaceOrder}
+            disabled={
+              orderLoading || airtelLoading || mtnLoading || zamtelLoading
+            }
+          >
+            <Text style={styles.placeOrderText}>
+              {airtelLoading
+                ? "Processing Airtel Money..."
+                : mtnLoading
+                  ? "Processing MTN Mobile Money..."
+                  : zamtelLoading
+                    ? "Processing Zamtel Kwacha..."
+                    : orderLoading
+                      ? "Placing Order..."
+                      : "Place Order"}
+            </Text>
+          </TouchableOpacity>
         </View>
-      </ScrollView>
-
-      {/* Place Order Button */}
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[
-            styles.placeOrderButton,
-            orderLoading && styles.buttonDisabled,
-          ]}
-          onPress={handlePlaceOrder}
-          disabled={orderLoading}
-        >
-          <Text style={styles.placeOrderText}>
-            {orderLoading ? "Placing order..." : "Place Order"}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -439,6 +899,28 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f8f8",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#f5f5f5",
+  },
+  backButton: {
+    padding: 8,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#000",
+    flex: 1,
+    textAlign: "center",
+  },
+  headerSpacer: {
+    width: 40,
   },
   content: {
     padding: 16,
@@ -499,8 +981,20 @@ const styles = StyleSheet.create({
     backgroundColor: "#f8f8f8",
   },
   paymentOptionDisabled: {
-    backgroundColor: "#f5f5f5",
-    opacity: 0.6,
+    opacity: 0.7,
+    backgroundColor: "#fafafa",
+  },
+  radioDisabled: {
+    borderColor: "#ddd",
+  },
+  textDisabled: {
+    color: "#999",
+  },
+  comingSoonText: {
+    color: "#999",
+    fontSize: 12,
+    fontWeight: "600",
+    marginLeft: 8,
   },
   paymentLeft: {
     flexDirection: "row",

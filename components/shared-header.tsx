@@ -1,64 +1,43 @@
 "use client";
 
-import { useCart } from "@/contexts/cart-context";
+import { useAppSelector } from "@/store/hooks";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 interface SharedHeaderProps {
   title?: string;
   showSearch?: boolean;
-  showSearchIcon?: boolean;
   onSearchChange?: (text: string) => void;
   searchValue?: string;
-  headerColor?: string;
-  onSearchIconPress?: () => void;
 }
 
 export function SharedHeader({
   title,
   showSearch = true,
-  showSearchIcon = false,
   onSearchChange,
   searchValue = "",
-  headerColor = "#fff",
-  onSearchIconPress,
 }: SharedHeaderProps) {
-  const { totalItems } = useCart();
-
-  // determine if header is dark to pick contrasting text/icon color
-  const hex = (headerColor || "").replace("#", "");
-  let isDark = false;
-  if (hex.length === 6) {
-    const r = parseInt(hex.substring(0, 2), 16);
-    const g = parseInt(hex.substring(2, 4), 16);
-    const b = parseInt(hex.substring(4, 6), 16);
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    isDark = luminance < 0.6;
-  }
-  const iconColor = isDark ? "#fff" : "#000";
-  const textColor = isDark ? "#fff" : "#000";
+  const cart = useAppSelector((s) => s.cart.cart);
+  const totalItems = cart
+    ? cart.items.reduce((sum, item) => sum + item.quantity, 0)
+    : 0;
 
   return (
     <View style={[styles.header, { backgroundColor: headerColor }]}>
       {/* Title or Search */}
       {showSearch ? (
-        <View
-          style={[
-            styles.searchContainer,
-            { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "#f5f5f5" },
-          ]}
-        >
+        <View style={styles.searchContainer}>
           <Ionicons
             name="search"
             size={20}
-            color={iconColor}
+            color="#666"
             style={styles.searchIcon}
           />
           <TextInput
@@ -91,7 +70,7 @@ export function SharedHeader({
         style={styles.cartButton}
         onPress={() => router.push("/cart")}
       >
-        <Ionicons name="cart-outline" size={24} color={iconColor} />
+        <Ionicons name="cart-outline" size={24} color="#000" />
         {totalItems > 0 && (
           <View style={styles.cartBadge}>
             <Text style={styles.cartBadgeText}>{totalItems}</Text>
@@ -156,12 +135,5 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 10,
     fontWeight: "bold",
-  },
-  titleRow: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
   },
 });

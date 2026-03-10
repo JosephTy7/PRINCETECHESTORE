@@ -1,17 +1,16 @@
 "use client";
 
-import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchOrderById } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -150,9 +149,13 @@ export default function OrderTrackingScreen() {
                   <Text style={styles.itemQuantity}>Qty: {item.quantity}</Text>
                   <Text style={styles.itemPrice}>
                     K
-                    {formatPrice(
-                      parseFloat(item.unit_price as string) * item.quantity,
-                    )}
+                    {(
+                      (Number(item.unit_price) || Number(item.price) || 0) *
+                      Number(item.quantity || 0)
+                    ).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </Text>
                 </View>
               </View>
@@ -163,7 +166,11 @@ export default function OrderTrackingScreen() {
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Total</Text>
               <Text style={styles.totalValue}>
-                K{formatPrice(parseFloat(order.total as string))}
+                K
+                {(Number(order.total) || 0).toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
               </Text>
             </View>
           </View>

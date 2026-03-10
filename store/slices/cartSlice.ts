@@ -88,15 +88,6 @@ export const addToCart = createAsyncThunk(
       (it: any) =>
         it.product === product && (!unitType || it.unit_type === unitType),
     );
-    const existingQty = existing ? Number(existing.quantity) || 0 : 0;
-    const requestedTotal = existingQty + (Number(quantity) || 0);
-
-    // Enforce stock limit when known
-    if (typeof productStock === "number" && requestedTotal > productStock) {
-      return rejectWithValue(
-        `Only ${productStock} item${productStock === 1 ? "" : "s"} available in stock`,
-      );
-    }
     if (existing) {
       // If exists, update quantity
       try {
@@ -167,12 +158,17 @@ export const updateCartItem = createAsyncThunk(
         );
       }
 
-      // Patch the cart item quantity directly
-      const updated = await apiClient.patch<CartItem>(
-        `/carts/${cartId}/items/${itemId}/`,
-        { quantity },
-      );
-      return updated;
+      // Add back with new quantity
+      const result = await dispatch(
+        addToCart({
+          cartId,
+          product: item.product,
+          quantity,
+          unitPrice: item.price,
+        }),
+      ).unwrap();
+
+      return result;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to update cart item");
     }
@@ -206,6 +202,29 @@ export const clearCart = createAsyncThunk(
       return cartId;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to clear cart");
+    }
+  },
+);
+
+// Checkout cart -> create order on backend and clear cart server-side
+export const checkoutCart = createAsyncThunk(
+  "cart/checkoutCart",
+  async (
+    {
+      cartId,
+      shipping_address,
+      billing_address,
+    }: { cartId: number; shipping_address?: string; billing_address?: string },
+    { rejectWithValue },
+  ) => {
+    try {
+      const order = await apiClient.post(`/carts/${cartId}/checkout/`, {
+        shipping_address,
+        billing_address,
+      });
+      return order; // backend should return created Order
+    } catch (error: any) {
+      return rejectWithValue(error.message || "Failed to checkout cart");
     }
   },
 );

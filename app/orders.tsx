@@ -1,20 +1,22 @@
 "use client";
 
 import { useAuth } from "@/contexts/auth-context";
-import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchOrders } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
-    FlatList,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 const STATUS_COLORS = {
   pending: "#FFB800",
@@ -37,7 +39,7 @@ export default function OrdersScreen() {
   const orders = useAppSelector((s) => s.orders.orders);
   const loading = useAppSelector((s) => s.orders.loading);
   const error = useAppSelector((s) => s.orders.error);
-
+  const insets = useSafeAreaInsets();
   // Use Redux user if available, otherwise fall back to context user
   const user = reduxUser || ctxUser;
 
@@ -49,7 +51,7 @@ export default function OrdersScreen() {
 
   if (!user) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.loginContainer}>
           <Ionicons name="person-circle-outline" size={80} color="#ccc" />
           <Text style={styles.loginTitle}>Login to view your orders</Text>
@@ -75,7 +77,7 @@ export default function OrdersScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.emptyContainer}>
           <Ionicons name="receipt-outline" size={80} color="#ccc" />
           <Text style={styles.emptyTitle}>Loading orders...</Text>
@@ -86,7 +88,7 @@ export default function OrdersScreen() {
 
   if (error) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.emptyContainer}>
           <Ionicons name="alert-circle-outline" size={80} color="#ccc" />
           <Text style={styles.emptyTitle}>Failed to load orders</Text>
@@ -104,7 +106,7 @@ export default function OrdersScreen() {
 
   if (!orders || orders.length === 0) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
         <View style={styles.emptyContainer}>
           <Ionicons name="receipt-outline" size={80} color="#ccc" />
           <Text style={styles.emptyTitle}>No orders yet</Text>
@@ -123,17 +125,11 @@ export default function OrdersScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => {
-            try {
-              router.back();
-            } catch (e) {
-              router.push("/(tabs)");
-            }
-          }}
+          onPress={() => router.back()}
         >
           <Ionicons name="arrow-back" size={24} color="#000" />
         </TouchableOpacity>
@@ -142,7 +138,7 @@ export default function OrdersScreen() {
       </View>
       <FlatList
         data={orders || []}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
           <TouchableOpacity
@@ -183,7 +179,11 @@ export default function OrdersScreen() {
             <View style={styles.orderFooter}>
               <Text style={styles.totalLabel}>Total</Text>
               <Text style={styles.totalValue}>
-                K{formatPrice(parseFloat(item.total as string))}
+                K
+                {(Number(item.total) || 0).toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
               </Text>
             </View>
 
