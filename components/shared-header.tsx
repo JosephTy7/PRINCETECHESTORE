@@ -5,11 +5,11 @@ import { useAppSelector } from "@/store/hooks";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 interface SharedHeaderProps {
@@ -17,6 +17,9 @@ interface SharedHeaderProps {
   showSearch?: boolean;
   onSearchChange?: (text: string) => void;
   searchValue?: string;
+  headerColor?: string;
+  showSearchIcon?: boolean;
+  onSearchIconPress?: () => void;
 }
 
 export function SharedHeader({
@@ -24,15 +27,23 @@ export function SharedHeader({
   showSearch = true,
   onSearchChange,
   searchValue = "",
+  headerColor,
+  showSearchIcon,
+  onSearchIconPress,
 }: SharedHeaderProps) {
   const cart = useAppSelector((s) => s.cart.cart);
   const totalItems = cart
     ? cart.items.reduce((sum, item) => sum + item.quantity, 0)
     : 0;
 
-  const backgroundColor = useThemeColor({}, "background");
+  // always call hooks in same order to satisfy lint rules
+  const themeBackground = useThemeColor({}, "background");
   const textColor = useThemeColor({}, "text");
   const iconColor = useThemeColor({}, "icon");
+
+  const backgroundColor = headerColor || themeBackground;
+  const effectiveTextColor = headerColor ? "#fff" : textColor;
+  const effectiveIconColor = headerColor ? "#fff" : iconColor;
 
   return (
     <View style={[styles.header, { backgroundColor }]}>
@@ -46,29 +57,36 @@ export function SharedHeader({
             style={styles.searchIcon}
           />
           <TextInput
-            style={[styles.searchInput, { color: textColor }]}
+            style={[styles.searchInput, { color: effectiveTextColor }]}
             placeholder="Search products..."
             value={searchValue}
             onChangeText={onSearchChange}
             autoFocus={showSearch}
-            placeholderTextColor={textColor}
+            placeholderTextColor={effectiveTextColor}
           />
         </View>
       ) : (
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: textColor }]}>{title}</Text>
-          <TouchableOpacity onPress={() => router.push("/explore")}>
-            <Ionicons name="search" size={20} color={iconColor} />
-          </TouchableOpacity>
+          <Text style={[styles.title, { color: effectiveTextColor }]}>
+            {title}
+          </Text>
+          {showSearchIcon ? (
+            <TouchableOpacity onPress={onSearchIconPress}>
+              <Ionicons name="search" size={20} color={effectiveIconColor} />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={() => router.push("/explore")}>
+              <Ionicons name="search" size={20} color={effectiveIconColor} />
+            </TouchableOpacity>
+          )}
         </View>
       )}
 
-      {/* Cart button */}
       <TouchableOpacity
         style={styles.cartButton}
         onPress={() => router.push("/cart")}
       >
-        <Ionicons name="cart-outline" size={24} color="#000" />
+        <Ionicons name="cart-outline" size={24} color={effectiveIconColor} />
         {totalItems > 0 && (
           <View style={styles.cartBadge}>
             <Text style={styles.cartBadgeText}>{totalItems}</Text>
@@ -112,6 +130,12 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "bold",
     color: "#000",
+  },
+  titleRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   cartButton: {
     position: "relative",

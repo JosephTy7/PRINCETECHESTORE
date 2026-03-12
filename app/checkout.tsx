@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  useAirtelMoneyPayment,
-  useMtnMoneyPayment,
-  useZamtelMoneyPayment,
+    useAirtelMoneyPayment,
+    useMtnMoneyPayment,
+    useZamtelMoneyPayment,
 } from "@/hooks/use-payment";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { checkoutCart, clearCart, fetchCart } from "@/store/slices/cartSlice";
@@ -12,19 +12,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import {
-  SafeAreaView,
-  useSafeAreaInsets,
+    SafeAreaView,
+    useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
 const PAYMENT_METHODS = [
@@ -73,6 +73,11 @@ export default function CheckoutScreen() {
     (sum, it) => (Number(it.price) || 0) * (Number(it.quantity) || 0) + sum,
     0,
   );
+
+  // apply a 2% service charge on all orders
+  const serviceCharge = totalPrice * 0.02;
+  const total = totalPrice + serviceCharge;
+
   const dispatch = useAppDispatch();
   const orderLoading = useAppSelector((s) => s.orders.loading);
   const insets = useSafeAreaInsets();
@@ -116,8 +121,8 @@ export default function CheckoutScreen() {
   const [mtnPhoneNumber, setMtnPhoneNumber] = useState("");
   const [zamtelPhoneNumber, setZamtelPhoneNumber] = useState("");
 
-  const deliveryFee = 50;
-  const total = totalPrice + deliveryFee;
+  // delivery fee removed per recent requirements
+  // (total variable is now defined earlier to include service charge)
 
   const handlePlaceOrder = async () => {
     if (!items || items.length === 0) {
@@ -250,6 +255,7 @@ export default function CheckoutScreen() {
               cartId: cart!.id,
               shipping_address: `${address}, ${landmark}`,
               billing_address: `${address}, ${landmark}`,
+              service_charge: serviceCharge,
             }),
           ).unwrap();
 
@@ -305,6 +311,7 @@ export default function CheckoutScreen() {
               cartId: cart!.id,
               shipping_address: `${address}, ${landmark}`,
               billing_address: `${address}, ${landmark}`,
+              service_charge: serviceCharge,
             }),
           ).unwrap();
 
@@ -365,6 +372,7 @@ export default function CheckoutScreen() {
             cartId: cart!.id,
             shipping_address: `${address}, ${landmark}`,
             billing_address: `${address}, ${landmark}`,
+            service_charge: serviceCharge,
           }),
         ).unwrap();
 
@@ -831,29 +839,15 @@ export default function CheckoutScreen() {
               )}
 
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Subtotal</Text>
-                <Text style={styles.summaryValue}>
+                <Text style={styles.totalLabel}>Service charge (2%)</Text>
+                <Text style={styles.totalValue}>
                   K
-                  {totalPrice.toLocaleString("en-US", {
+                  {serviceCharge.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
                 </Text>
               </View>
-
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Delivery Fee</Text>
-                <Text style={styles.summaryValue}>
-                  K
-                  {deliveryFee.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </Text>
-              </View>
-
-              <View style={styles.divider} />
-
               <View style={styles.summaryRow}>
                 <Text style={styles.totalLabel}>Total</Text>
                 <Text style={styles.totalValue}>

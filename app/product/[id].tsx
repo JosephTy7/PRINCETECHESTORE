@@ -100,6 +100,26 @@ export default function ProductDetailsScreen() {
 
   const product = selectedProduct;
 
+  // compute availability and wishlist state **before** any early returns so
+  // that hooks remain in the same order on every render.
+  const inWishlist = wishlist.includes(product?.id as any);
+
+  const isOutOfStock =
+    (product &&
+      "stock" in product &&
+      typeof (product as any).stock === "number" &&
+      (product as any).stock <= 0) ||
+    (product &&
+      "status" in product &&
+      ((product as any).status === "inactive" ||
+        (product as any).status === "archived"));
+
+  useEffect(() => {
+    if (isOutOfStock) {
+      setQuantity(0);
+    }
+  }, [isOutOfStock]);
+
   if (loading) {
     return (
       <View style={styles.errorContainer}>
@@ -115,8 +135,6 @@ export default function ProductDetailsScreen() {
       </View>
     );
   }
-
-  const inWishlist = wishlist.includes(product.id);
 
   const handleAddToCart = async () => {
     if (!user) {
@@ -160,6 +178,10 @@ export default function ProductDetailsScreen() {
   };
 
   const handleBuyNow = async () => {
+    if (isOutOfStock) {
+      Alert.alert("Out of Stock", "Cannot purchase an unavailable item.");
+      return;
+    }
     await handleAddToCart();
     router.push("/cart");
   };
@@ -320,11 +342,14 @@ export default function ProductDetailsScreen() {
             </Text>
             <View style={styles.stockBadge}>
               <Text style={styles.stockText}>
-                {product.stock > 0 || product.stock === 0
-                  ? product.stock > 0
-                    ? "In Stock"
-                    : "Out of stock"
-                  : "Availability unknown"}
+                {isOutOfStock
+                  ? "Out of stock"
+                  : "stock" in product &&
+                      typeof (product as any).stock === "number"
+                    ? (product as any).stock > 0
+                      ? "In Stock"
+                      : "Out of stock"
+                    : "Availability unknown"}
               </Text>
             </View>
           </View>
@@ -347,20 +372,37 @@ export default function ProductDetailsScreen() {
           {/* Quantity Selector */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Quantity</Text>
-            <View style={styles.quantityContainer}>
+            <View
+              style={[
+                styles.quantityContainer,
+                isOutOfStock && styles.disabledSection,
+              ]}
+            >
               <TouchableOpacity
-                style={styles.quantityButton}
-                onPress={() => setQuantity(Math.max(1, quantity - 1))}
+                style={[
+                  styles.quantityButton,
+                  isOutOfStock && styles.disabledButton,
+                ]}
+                onPress={() => {
+                  if (isOutOfStock) return;
+                  setQuantity(Math.max(1, quantity - 1));
+                }}
+                disabled={isOutOfStock}
               >
                 <Ionicons name="remove" size={20} color="#000" />
               </TouchableOpacity>
               <Text style={styles.quantity}>{quantity}</Text>
               <TouchableOpacity
-                style={styles.quantityButton}
+                style={[
+                  styles.quantityButton,
+                  isOutOfStock && styles.disabledButton,
+                ]}
                 onPress={() => {
+                  if (isOutOfStock) return;
                   const max =
-                    typeof product.stock === "number"
-                      ? Number(product.stock)
+                    "stock" in product &&
+                    typeof (product as any).stock === "number"
+                      ? Number((product as any).stock)
                       : Infinity;
                   if (quantity < max) {
                     setQuantity(quantity + 1);
@@ -371,6 +413,7 @@ export default function ProductDetailsScreen() {
                     );
                   }
                 }}
+                disabled={isOutOfStock}
               >
                 <Ionicons name="add" size={20} color="#000" />
               </TouchableOpacity>
@@ -520,13 +563,21 @@ export default function ProductDetailsScreen() {
       {/* Bottom Actions */}
       <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.addToCartButton}
+          style={[
+            styles.addToCartButton,
+            isOutOfStock && styles.disabledButton,
+          ]}
           onPress={handleAddToCart}
+          disabled={isOutOfStock}
         >
           <Ionicons name="cart-outline" size={20} color="#000" />
           <Text style={styles.addToCartText}>Add to Cart</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.buyNowButton} onPress={handleBuyNow}>
+        <TouchableOpacity
+          style={[styles.buyNowButton, isOutOfStock && styles.disabledButton]}
+          onPress={handleBuyNow}
+          disabled={isOutOfStock}
+        >
           <Text style={styles.buyNowText}>Buy Now</Text>
         </TouchableOpacity>
       </View>
@@ -692,6 +743,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f5f5",
     justifyContent: "center",
     alignItems: "center",
+  },
+  disabledButton: {
+    opacity: 0.5,
+  },
+  disabledSection: {
+    opacity: 0.6,
   },
   quantity: {
     fontSize: 18,

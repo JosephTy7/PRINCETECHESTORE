@@ -3,13 +3,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
-  Alert,
-  Linking,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    Linking,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -44,14 +44,14 @@ const FAQ_ITEMS = [
 export default function SupportScreen() {
   const handleWhatsAppContact = () => {
     const message = "Hi, I need help with my order";
-    const whatsappUrl = `whatsapp://send?phone=260123456789&text=${encodeURIComponent(message)}`;
+    const whatsappUrl = `whatsapp://send?phone=260771625844&text=${encodeURIComponent(message)}`;
     Linking.openURL(whatsappUrl).catch(() => {
       Alert.alert("Error", "WhatsApp is not installed on your device");
     });
   };
 
   const handleEmailContact = () => {
-    Linking.openURL("mailto:support@ecommerce.zm");
+    Linking.openURL("mailto:princetechinnovationltd@gmail.com");
   };
 
   return (
@@ -84,7 +84,7 @@ export default function SupportScreen() {
             </View>
             <View style={styles.contactInfo}>
               <Text style={styles.contactTitle}>WhatsApp Support</Text>
-              <Text style={styles.contactSubtitle}>Chat with us instantly</Text>
+              <Text style={styles.contactSubtitle}>+260 771 625 844</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
@@ -100,7 +100,9 @@ export default function SupportScreen() {
             </View>
             <View style={styles.contactInfo}>
               <Text style={styles.contactTitle}>Email Support</Text>
-              <Text style={styles.contactSubtitle}>support@ecommerce.zm</Text>
+              <Text style={styles.contactSubtitle}>
+                princetechinnovationltd@gmail.com
+              </Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
@@ -113,7 +115,7 @@ export default function SupportScreen() {
             </View>
             <View style={styles.contactInfo}>
               <Text style={styles.contactTitle}>Phone Support</Text>
-              <Text style={styles.contactSubtitle}>+260 123 456 789</Text>
+              <Text style={styles.contactSubtitle}>0967997858</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>

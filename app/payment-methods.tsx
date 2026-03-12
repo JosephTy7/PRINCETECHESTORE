@@ -2,16 +2,18 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import React, { useState } from "react";
 import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+// initial static methods, will be stored in state for updates
 const PAYMENT_METHODS = [
   {
     id: 1,
@@ -26,19 +28,19 @@ const PAYMENT_METHODS = [
     id: 2,
     type: "mobile",
     name: "MTN Mobile Money",
-    detail: "Coming Soon",
+    detail: "Available",
     icon: "phone-portrait-outline",
     color: "#FFB81C",
-    available: false,
+    available: true,
   },
   {
     id: 3,
     type: "mobile",
     name: "Airtel Money",
-    detail: "Coming Soon",
+    detail: "Available",
     icon: "phone-portrait-outline",
     color: "#FF0000",
-    available: false,
+    available: true,
   },
   {
     id: 4,
@@ -61,6 +63,41 @@ const PAYMENT_METHODS = [
 ];
 
 export default function PaymentMethodsScreen() {
+  const [methods, setMethods] = useState(PAYMENT_METHODS);
+
+  const addMobileMoney = (provider: string) => {
+    Alert.prompt(
+      `Add ${provider}`,
+      "Enter your phone number",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Add",
+          onPress: (number) => {
+            if (number) {
+              setMethods((m) => [
+                ...m,
+                {
+                  id: Date.now(),
+                  type: "mobile",
+                  name: `${provider} (${number})`,
+                  detail: "Added",
+                  icon: "phone-portrait-outline",
+                  color: "#FFB81C",
+                  available: true,
+                },
+              ]);
+            }
+          },
+        },
+      ],
+      "plain-text",
+    );
+  };
+
   const handleAddPaymentMethod = () => {
     Alert.alert("Add Payment Method", "Select payment method type", [
       {
@@ -69,7 +106,23 @@ export default function PaymentMethodsScreen() {
       },
       {
         text: "Mobile Money",
-        onPress: () => Alert.alert("Info", "Mobile money setup coming soon"),
+        onPress: () => {
+          Alert.alert("Choose provider", "", [
+            {
+              text: "MTN Mobile Money",
+              onPress: () => addMobileMoney("MTN Mobile Money"),
+            },
+            {
+              text: "Airtel Money",
+              onPress: () => addMobileMoney("Airtel Money"),
+            },
+            {
+              text: "Zamtel Kwacha",
+              onPress: () => addMobileMoney("Zamtel Kwacha"),
+            },
+            { text: "Cancel", style: "cancel" },
+          ]);
+        },
       },
       {
         text: "Bank Account",
@@ -119,7 +172,7 @@ export default function PaymentMethodsScreen() {
             </TouchableOpacity>
           </View>
 
-          {PAYMENT_METHODS.map((method) => (
+          {methods.map((method) => (
             <TouchableOpacity
               key={method.id}
               style={[

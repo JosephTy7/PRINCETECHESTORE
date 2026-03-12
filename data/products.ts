@@ -22,6 +22,10 @@ export const MOCK_PRODUCTS: Product[] = [
       "3 months warranty",
       "Receipt provided upon purchase",
     ],
+    // add explicit stock properties so offline/mock scenarios can show
+    // availability correctly
+    stock: 5,
+    inStock: true,
     userReviews: [
       {
         id: "r1",
@@ -65,6 +69,10 @@ export const MOCK_PRODUCTS: Product[] = [
       "3 months warranty",
       "Receipt provided upon purchase",
     ],
+    // deliberately show this item as out of stock in mock data
+    stock: 0,
+    inStock: false,
+    stock_status: "out",
     userReviews: [
       {
         id: "r3",

@@ -49,6 +49,11 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   const handleWishlistToggle = () => {
+    if (isOutOfStock) {
+      Alert.alert("Out of Stock", "Cannot wishlist an unavailable item.");
+      return;
+    }
+
     if (!user) {
       Alert.alert(
         "Login Required",
@@ -129,10 +134,23 @@ export function ProductCard({ product }: ProductCardProps) {
     }).start();
   };
 
+  // treat a product as unavailable if any of the known stock indicators
+  // show it's gone. the backend sometimes uses `stock_status`, some APIs
+  // return a numeric `stock` value, and the mock object may use
+  // `inStock`. also fall back to the normalized `status` field from
+  // `productsSlice` which will be "inactive" when stock_status === "out".
   const isOutOfStock =
-    product.stock_status === "out" || product.inStock === false;
+    product.stock_status === "out" ||
+    product.inStock === false ||
+    (typeof product.stock === "number" && product.stock <= 0) ||
+    product.status === "inactive" ||
+    product.status === "archived";
 
   const handleCardPress = () => {
+    if (isOutOfStock) {
+      Alert.alert("Out of Stock", "This item is currently not available.");
+      return;
+    }
     router.push(`/product/${product.id}`);
   };
 
@@ -159,6 +177,11 @@ export function ProductCard({ product }: ProductCardProps) {
             }
             style={styles.image}
           />
+          {isOutOfStock && (
+            <View style={styles.outOfStockOverlay}>
+              <Text style={styles.outOfStockText}>Out of stock</Text>
+            </View>
+          )}
           <Pressable
             style={styles.wishlistButton}
             onPress={handleWishlistToggle}
@@ -194,41 +217,6 @@ export function ProductCard({ product }: ProductCardProps) {
             <Ionicons name="star" size={14} color="#FFB800" />
             <Text style={styles.rating}>{product.rating}</Text>
             <Text style={styles.reviews}>({product.reviews})</Text>
-          </View>
-
-          <View style={styles.priceContainer}>
-            <Text style={styles.price}>
-              K
-              {Number(product.price).toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </Text>
-            {product.originalPrice && (
-              <Text style={styles.originalPrice}>
-                K
-                {Number(product.originalPrice).toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </Text>
-            )}
-          </View>
-
-          <View style={styles.actionsRow}>
-            <Pressable
-              style={styles.buyButton}
-              onPress={() => router.push(`/product/${product.id}?buy=true`)}
-            >
-              <Text style={styles.buyButtonText}>Buy</Text>
-            </Pressable>
-            <Pressable
-              style={styles.addButton}
-              onPress={handleAddToCart}
-              android_ripple={{ color: "rgba(255,255,255,0.12)" }}
-            >
-              <Ionicons name="cart-outline" size={16} color="#fff" />
-            </Pressable>
           </View>
         </View>
       </Animated.View>
@@ -359,23 +347,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  actionsRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 6,
-  },
-  buyButton: {
-    flex: 1,
-    backgroundColor: "#000",
-    paddingVertical: 10,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buyButtonText: {
-    color: "#fff",
-    fontWeight: "700",
-  },
+
   content: {
     padding: 12,
   },
@@ -402,11 +374,6 @@ const styles = StyleSheet.create({
     color: "#666",
     marginLeft: 2,
   },
-  priceContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 8,
-  },
   price: {
     fontSize: 16,
     fontWeight: "bold",
@@ -418,21 +385,7 @@ const styles = StyleSheet.create({
     textDecorationLine: "line-through",
     marginLeft: 6,
   },
-  addButton: {
-    backgroundColor: "#FF6B6B",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-    borderRadius: 6,
-    gap: 4,
-    paddingHorizontal: 12,
-  },
-  addButtonText: {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: "600",
-  },
+
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",

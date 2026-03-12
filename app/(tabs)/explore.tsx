@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#000",
+    color: "#4F46E5",
     marginBottom: 4,
   },
   resultCount: {

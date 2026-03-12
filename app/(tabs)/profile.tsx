@@ -11,12 +11,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -153,17 +153,6 @@ export default function ProfileScreen() {
             <View style={styles.menuLeft}>
               <Ionicons name="heart-outline" size={24} color="#000" />
               <Text style={styles.menuText}>Wishlist</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => router.push("/saved-addresses")}
-          >
-            <View style={styles.menuLeft}>
-              <Ionicons name="location-outline" size={24} color="#000" />
-              <Text style={styles.menuText}>Saved Addresses</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color="#666" />
           </TouchableOpacity>
