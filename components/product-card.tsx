@@ -129,6 +129,13 @@ export function ProductCard({ product }: ProductCardProps) {
     }).start();
   };
 
+  const isOutOfStock =
+    product.stock_status === "out" || product.inStock === false;
+
+  const handleCardPress = () => {
+    router.push(`/product/${product.id}`);
+  };
+
   return (
     <Pressable
       onPress={handleCardPress}

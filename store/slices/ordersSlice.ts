@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
 
@@ -46,6 +47,12 @@ export const fetchOrders = createAsyncThunk(
   "orders/fetchOrders",
   async (params?: { page?: number; status?: string }, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const response = await apiClient.get<
         Order[] | { results: Order[]; count: number }
       >("/orders/", { params: { page: 1, ...params } });
@@ -66,6 +73,12 @@ export const fetchOrderCount = createAsyncThunk(
   "orders/fetchOrderCount",
   async (_, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const response = await apiClient.get<{ total_orders: number }>(
         "/orders/count/",
       );
@@ -81,6 +94,12 @@ export const fetchOrderById = createAsyncThunk(
   "orders/fetchOrderById",
   async (id: number, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const order = await apiClient.get<Order>(`/orders/${id}/`);
       return order;
     } catch (error: any) {
@@ -108,6 +127,12 @@ export const createOrder = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       // Log the incoming data for debugging
       console.log("Creating order with data:", JSON.stringify(data, null, 2));
 
@@ -139,6 +164,12 @@ export const updateOrder = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const order = await apiClient.patch<Order>(`/orders/${id}/`, data);
       return order;
     } catch (error: any) {
@@ -152,6 +183,12 @@ export const cancelOrder = createAsyncThunk(
   "orders/cancelOrder",
   async (id: number, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const order = await apiClient.patch<Order>(`/orders/${id}/`, {
         status: "cancelled",
       });
@@ -167,6 +204,12 @@ export const deleteOrder = createAsyncThunk(
   "orders/deleteOrder",
   async (id: number, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       await apiClient.delete(`/orders/${id}/`);
       return id;
     } catch (error: any) {
