@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
 
@@ -18,6 +19,12 @@ export const fetchReviewCount = createAsyncThunk(
   "reviews/fetchReviewCount",
   async (_, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const response = await apiClient.get<{ total_reviews: number }>(
         "/reviews/count/",
       );
@@ -40,6 +47,12 @@ export const submitReview = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const response = await apiClient.post("/reviews/", {
         product: productId,
         rating,

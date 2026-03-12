@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
 import type { RootState } from "../index";
@@ -38,6 +39,15 @@ export const fetchCart = createAsyncThunk(
   "cart/fetchCart",
   async (_, { rejectWithValue, getState }) => {
     try {
+      // Check if user is authenticated before attempting to fetch cart
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        console.debug(
+          "[CartSlice] No access token available, skipping cart fetch",
+        );
+        return rejectWithValue("User not authenticated");
+      }
+
       const cart = await apiClient.get<Cart>("/carts/");
       // Get products from state to include in the response
       const state = getState() as RootState;
@@ -68,29 +78,35 @@ export const addToCart = createAsyncThunk(
     },
     { rejectWithValue, getState },
   ) => {
-    const state = getState() as RootState;
+    try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
 
-    // Get product details from local products state
-    const products = state.products.products || [];
-    const productData = products.find((p) => p.id === product);
-    const productImage = productData?.image;
-    const productName = productData?.name;
-    const productDescription = productData?.description;
-    const productRating = productData?.rating;
-    const productStock =
-      typeof productData?.stock === "number"
-        ? Number(productData.stock)
-        : undefined;
+      const state = getState() as RootState;
 
-    // Check if item already exists in cart (same product and unitType)
-    const cart = state.cart.cart;
-    const existing = cart?.items?.find(
-      (it: any) =>
-        it.product === product && (!unitType || it.unit_type === unitType),
-    );
-    if (existing) {
-      // If exists, update quantity
-      try {
+      // Get product details from local products state
+      const products = state.products.products || [];
+      const productData = products.find((p) => p.id === product);
+      const productImage = productData?.image;
+      const productName = productData?.name;
+      const productDescription = productData?.description;
+      const productRating = productData?.rating;
+      const productStock =
+        typeof productData?.stock === "number"
+          ? Number(productData.stock)
+          : undefined;
+
+      // Check if item already exists in cart (same product and unitType)
+      const cart = state.cart.cart;
+      const existing = cart?.items?.find(
+        (it: any) =>
+          it.product === product && (!unitType || it.unit_type === unitType),
+      );
+      if (existing) {
+        // If exists, update quantity
         const updated = await apiClient.patch<CartItem>(
           `/carts/${cartId}/items/${existing.id}/`,
           {
@@ -98,12 +114,8 @@ export const addToCart = createAsyncThunk(
           },
         );
         return updated;
-      } catch (error: any) {
-        return rejectWithValue(error.message || "Failed to update cart item");
       }
-    }
-    // Otherwise, add new item
-    try {
+      // Otherwise, add new item
       const item = await apiClient.post<CartItem>(`/carts/${cartId}/items/`, {
         cart: cartId,
         product_id: product,
@@ -183,6 +195,12 @@ export const removeFromCart = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       await apiClient.delete(`/carts/${cartId}/items/${itemId}/`);
       return itemId;
     } catch (error: any) {
@@ -198,6 +216,12 @@ export const clearCart = createAsyncThunk(
   "cart/clearCart",
   async (cartId: number, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       await apiClient.post(`/carts/${cartId}/clear/`);
       return cartId;
     } catch (error: any) {
@@ -218,6 +242,12 @@ export const checkoutCart = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const order = await apiClient.post(`/carts/${cartId}/checkout/`, {
         shipping_address,
         billing_address,

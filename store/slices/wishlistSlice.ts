@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
 
@@ -34,6 +35,15 @@ export const fetchWishlist = createAsyncThunk(
   "wishlist/fetchWishlist",
   async (_, { rejectWithValue }) => {
     try {
+      // Check if user is authenticated before attempting to fetch wishlist
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        console.debug(
+          "[WishlistSlice] No access token available, skipping wishlist fetch",
+        );
+        return rejectWithValue("User not authenticated");
+      }
+
       console.debug("[WishlistSlice] Attempting to fetch wishlist...");
       const response = await apiClient.get<Wishlist>("wishlists/me/");
       console.debug("[WishlistSlice] Wishlist fetched successfully:", response);
@@ -50,6 +60,12 @@ export const addToWishlistAPI = createAsyncThunk(
   "wishlist/addToWishlist",
   async (productId: number, { getState, rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const state = getState() as any;
       const wishlistId = state.wishlist.wishlist?.id;
       if (!wishlistId) {
@@ -70,6 +86,12 @@ export const removeFromWishlistAPI = createAsyncThunk(
   "wishlist/removeFromWishlist",
   async (productId: number, { getState, rejectWithValue }) => {
     try {
+      // Check if user is authenticated
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (!accessToken) {
+        return rejectWithValue("User not authenticated");
+      }
+
       const state = getState() as any;
       const wishlistId = state.wishlist.wishlist?.id;
       if (!wishlistId) {
