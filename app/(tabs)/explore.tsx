@@ -49,7 +49,7 @@ export default function ProductsScreen() {
 
   // responsive grid calculations
   const { width } = useWindowDimensions();
-  const numColumns = Math.max(1, Math.min(4, Math.floor(width / 180)));
+  const numColumns = Math.max(1, Math.min(2, Math.floor(width / 180)));
   const COLUMN_WIDTH = (width - 16 * (numColumns + 1)) / numColumns;
 
   useEffect(() => {
@@ -227,7 +227,7 @@ export default function ProductsScreen() {
       <FlatList<StoreProduct>
         data={filteredProducts}
         keyExtractor={keyExtractor}
-        numColumns={2}
+        numColumns={numColumns}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   /* ===== Layout ===== */
   container: {
     flex: 1,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#FAFAFA",
   },
 
   /* ===== Compact Header ===== */
@@ -266,14 +266,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "#fff",
+    backgroundColor: "#FFF3E0",
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#FFE0B2",
   },
   compactHeaderTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: "#E65100",
   },
   compactCartButton: {
     position: "relative",
@@ -299,17 +299,17 @@ const styles = StyleSheet.create({
 
   /* ===== Accessories Section ===== */
   accessoriesContainer: {
-    backgroundColor: "#fff",
+    backgroundColor: "#E3F2FD",
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#BBDEFB",
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingVertical: 12,
     marginTop: 0,
   },
   accessoriesTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: "#1565C0",
     marginBottom: 12,
   },
   accessoriesContent: {
@@ -320,17 +320,17 @@ const styles = StyleSheet.create({
 
   /* ===== Popular Brands Section ===== */
   brandsContainer: {
-    backgroundColor: "#fff",
+    backgroundColor: "#E8F5E9",
     paddingHorizontal: 0,
-    paddingVertical: 16,
+    paddingVertical: 12,
     marginBottom: 0,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#C8E6C9",
   },
   brandsTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1a1a1a",
+    color: "#2E7D32",
     marginBottom: 12,
     paddingHorizontal: 16,
   },
@@ -344,10 +344,10 @@ const styles = StyleSheet.create({
   /* ===== View All Button ===== */
   viewAllButtonContainer: {
     paddingHorizontal: 16,
-    marginVertical: 16,
+    marginVertical: 12,
   },
   viewAllButton: {
-    backgroundColor: "#1a1a1a",
+    backgroundColor: "#FF6B6B",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -355,9 +355,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 12,
     gap: 8,
-    shadowColor: "#000",
+    shadowColor: "#FF6B6B",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 6,
   },
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     width: "70%",
     maxWidth: 280,
     height: "100%",
-    backgroundColor: "#fff",
+    backgroundColor: "#F3E5F5",
     shadowColor: "#000",
     shadowOffset: { width: -2, height: 0 },
     shadowOpacity: 0.1,
@@ -400,12 +400,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#CE93D8",
+    backgroundColor: "#E1BEE7",
   },
   sidebarTitle: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#000",
+    color: "#4A148C",
   },
   sidebarContent: {
     flex: 1,
@@ -414,17 +415,17 @@ const styles = StyleSheet.create({
 
   /* ===== Products List ===== */
   content: {
-    padding: 12,
+    padding: 8,
     paddingTop: 16,
   },
   headerContent: {
-    marginBottom: 12,
+    marginBottom: 8,
     paddingHorizontal: 4,
   },
   title: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#4F46E5",
+    color: "#FF6B6B",
     marginBottom: 4,
   },
   resultCount: {
@@ -433,7 +434,7 @@ const styles = StyleSheet.create({
   },
   row: {
     gap: 12,
-    marginBottom: 12,
+    marginBottom: 8,
     paddingHorizontal: 4,
   },
   productWrapper: {

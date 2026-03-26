@@ -9,7 +9,8 @@ export const SUGGESTED_ACCESSORIES = [
   { id: "acc-mouse", name: "Mouse", icon: "finger-print" },
   { id: "acc-keyboard", name: "Keyboard", icon: "pencil" },
   { id: "acc-headset", name: "Headset", icon: "headset" },
-  { id: "acc-cooling", name: "Cooling Paste", icon: "thermometer" },
+  { id: "acc-speakers", name: "Speakers", icon: "volume-high" },
+  { id: "acc-cooling", name: "Thermal Paste", icon: "thermometer" },
 ];
 
 export const SUGGESTED_BRANDS = [

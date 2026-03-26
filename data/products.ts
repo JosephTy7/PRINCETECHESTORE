@@ -114,6 +114,11 @@ export const MOCK_PRODUCTS: Product[] = [
       "Easy setup",
       "Receipt provided upon purchase",
     ],
+    stock: 0,
+    inStock: false,
+    stock_status: "coming",
+    status: "coming",
+    preorder_available: true,
     userReviews: [
       {
         id: "r5",

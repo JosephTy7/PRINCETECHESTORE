@@ -1,6 +1,5 @@
 "use client";
 
-import { SharedHeader } from "@/components/shared-header";
 import { useAuth } from "@/contexts/auth-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout as reduxLogout } from "@/store/slices/authSlice";
@@ -99,7 +98,6 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <SharedHeader title="My Profile" showSearch={false} />
       <ScrollView style={styles.container}>
         {/* Profile Header */}
         <View style={styles.header}>
@@ -224,19 +222,19 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#fff",
   },
   loginContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#fff",
   },
   loginTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#000",
+    color: "#007bff",
     marginTop: 16,
   },
   loginSubtitle: {
@@ -247,7 +245,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   loginButton: {
-    backgroundColor: "#000",
+    backgroundColor: "#007bff",
     paddingHorizontal: 48,
     paddingVertical: 14,
     borderRadius: 8,
@@ -268,25 +266,25 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#000",
+    borderColor: "#007bff",
   },
   registerButtonText: {
-    color: "#000",
+    color: "#007bff",
     fontSize: 16,
     fontWeight: "600",
   },
   header: {
-    backgroundColor: "#fff",
+    backgroundColor: "#007bff",
     padding: 24,
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#0056b3",
   },
   avatar: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#000",
+    backgroundColor: "#fff",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 12,
@@ -294,17 +292,17 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#fff",
+    color: "#007bff",
   },
   name: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#000",
+    color: "#fff",
     marginBottom: 4,
   },
   email: {
     fontSize: 14,
-    color: "#666",
+    color: "#fff",
   },
   statsContainer: {
     flexDirection: "row",
@@ -317,13 +315,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     padding: 16,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#f8f9fa",
     borderRadius: 12,
   },
   statValue: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#000",
+    color: "#007bff",
     marginBottom: 4,
   },
   statLabel: {
@@ -338,7 +336,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: "bold",
-    color: "#666",
+    color: "#007bff",
     marginBottom: 12,
     textTransform: "uppercase",
   },

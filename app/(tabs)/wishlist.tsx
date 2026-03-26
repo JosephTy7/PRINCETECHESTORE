@@ -1,7 +1,6 @@
 "use client";
 
 import { ProductCard } from "@/components/product-card";
-import { SharedHeader } from "@/components/shared-header";
 import { useAuth } from "@/contexts/auth-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchProducts } from "@/store/slices/productsSlice";
@@ -95,7 +94,6 @@ export default function WishlistScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-        <SharedHeader title="My Wishlist" showSearch={false} />
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyTitle}>Loading wishlist...</Text>
         </View>
@@ -106,7 +104,6 @@ export default function WishlistScreen() {
   if (wishlistProducts.length === 0) {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-        <SharedHeader title="My Wishlist" showSearch={false} />
         <View style={styles.emptyContainer}>
           <Ionicons name="heart-outline" size={80} color="#ccc" />
           <Text style={styles.emptyTitle}>Your wishlist is empty</Text>
@@ -126,7 +123,6 @@ export default function WishlistScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <SharedHeader title="My Wishlist" showSearch={false} />
       <View style={styles.contentWrapper}>
         <View style={styles.headerContent}>
           <Text style={styles.count}>{wishlistProducts.length} items</Text>
@@ -150,23 +146,23 @@ export default function WishlistScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#fff",
   },
   contentWrapper: {
     flex: 1,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#fff",
   },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#fff",
   },
   emptyTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#000",
+    color: "#007bff",
     marginTop: 16,
   },
   emptySubtitle: {
@@ -177,7 +173,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   shopButton: {
-    backgroundColor: "#000",
+    backgroundColor: "#007bff",
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
@@ -189,13 +185,14 @@ const styles = StyleSheet.create({
   },
   headerContent: {
     padding: 16,
-    backgroundColor: "#fff",
+    backgroundColor: "#007bff",
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#0056b3",
   },
   count: {
     fontSize: 14,
-    color: "#666",
+    color: "#fff",
+    fontWeight: "500",
   },
   content: {
     padding: 16,

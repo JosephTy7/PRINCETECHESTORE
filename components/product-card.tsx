@@ -5,8 +5,8 @@ import { store } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, fetchCart } from "@/store/slices/cartSlice";
 import {
-  addToWishlistAPI,
-  removeFromWishlistAPI,
+    addToWishlistAPI,
+    removeFromWishlistAPI,
 } from "@/store/slices/wishlistSlice";
 import type { Product } from "@/types/product";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,16 +14,16 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
-  Alert,
-  Animated,
-  Image,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    Animated,
+    Image,
+    Modal,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 
 interface ProductCardProps {
@@ -47,6 +47,9 @@ export function ProductCard({ product }: ProductCardProps) {
     const s = String(p);
     return s.startsWith("K") ? s : `K${s}`;
   };
+
+  const isComingSoon =
+    product.stock_status === "coming" || product.status === "coming";
 
   const handleWishlistToggle = () => {
     if (isOutOfStock) {
@@ -138,13 +141,14 @@ export function ProductCard({ product }: ProductCardProps) {
   // show it's gone. the backend sometimes uses `stock_status`, some APIs
   // return a numeric `stock` value, and the mock object may use
   // `inStock`. also fall back to the normalized `status` field from
-  // `productsSlice` which will be "inactive" when stock_status === "out".
+  // `productsSlice` which may be "inactive" when stock_status === "out".
   const isOutOfStock =
-    product.stock_status === "out" ||
-    product.inStock === false ||
-    (typeof product.stock === "number" && product.stock <= 0) ||
-    product.status === "inactive" ||
-    product.status === "archived";
+    !isComingSoon &&
+    (product.stock_status === "out" ||
+      product.inStock === false ||
+      (typeof product.stock === "number" && product.stock <= 0) ||
+      product.status === "inactive" ||
+      product.status === "archived");
 
   const handleCardPress = () => {
     if (isOutOfStock) {
@@ -177,9 +181,11 @@ export function ProductCard({ product }: ProductCardProps) {
             }
             style={styles.image}
           />
-          {isOutOfStock && (
+          {(isOutOfStock || isComingSoon) && (
             <View style={styles.outOfStockOverlay}>
-              <Text style={styles.outOfStockText}>Out of stock</Text>
+              <Text style={styles.outOfStockText}>
+                {isComingSoon ? "Coming soon" : "Out of stock"}
+              </Text>
             </View>
           )}
           <Pressable

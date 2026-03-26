@@ -93,7 +93,7 @@ export default function TermsScreen() {
           </Text>{" "}
           Damage from power surges, use of improper power sources, negligence,
           fire, or other external causes.
-        </Text>{" "}
+        </Text>
         <Text style={styles.subheading}>4. Non-Warranty Repairs</Text>
         <Text style={styles.paragraph}>
           Issues not covered under this warranty (including those listed in

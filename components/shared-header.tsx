@@ -20,6 +20,7 @@ interface SharedHeaderProps {
   headerColor?: string;
   showSearchIcon?: boolean;
   onSearchIconPress?: () => void;
+  onSearchClose?: () => void;
 }
 
 export function SharedHeader({
@@ -30,6 +31,7 @@ export function SharedHeader({
   headerColor,
   showSearchIcon,
   onSearchIconPress,
+  onSearchClose,
 }: SharedHeaderProps) {
   const cart = useAppSelector((s) => s.cart.cart);
   const totalItems = cart
@@ -57,13 +59,21 @@ export function SharedHeader({
             style={styles.searchIcon}
           />
           <TextInput
-            style={[styles.searchInput, { color: effectiveTextColor }]}
+            style={styles.searchInput}
             placeholder="Search products..."
             value={searchValue}
             onChangeText={onSearchChange}
             autoFocus={showSearch}
-            placeholderTextColor={effectiveTextColor}
+            placeholderTextColor="#999"
           />
+          {onSearchClose && (
+            <TouchableOpacity
+              onPress={onSearchClose}
+              style={styles.closeButton}
+            >
+              <Ionicons name="close" size={20} color="#666" />
+            </TouchableOpacity>
+          )}
         </View>
       ) : (
         <View style={styles.titleRow}>
@@ -125,11 +135,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#000",
   },
+  closeButton: {
+    padding: 4,
+    marginLeft: 4,
+  },
   title: {
     flex: 1,
     fontSize: 20,
     fontWeight: "bold",
     color: "#000",
+    textAlign: "left",
   },
   titleRow: {
     flex: 1,

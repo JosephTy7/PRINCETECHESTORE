@@ -56,7 +56,12 @@ export default function CustomPCBuilder() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <SharedHeader title="Build Your PC" showSearch={false} />
+      <SharedHeader
+        title="Build Your PC"
+        showSearch={false}
+        showSearchIcon={false}
+        headerColor="#4F46E5"
+      />
 
       <View style={styles.content}>
         <Ionicons name="construct" size={72} color="#FF6B6B" />
@@ -94,7 +99,7 @@ export default function CustomPCBuilder() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#fff",
   },
   content: {
     flex: 1,
@@ -102,23 +107,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
     gap: 12,
+    backgroundColor: "#fff",
   },
   title: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#000",
+    color: "#007bff",
     marginTop: 12,
     textAlign: "center",
   },
   subtitle: {
     fontSize: 14,
-    color: "#666",
+    color: "#000",
     textAlign: "center",
     marginTop: 8,
   },
   notifyButton: {
     marginTop: 20,
-    backgroundColor: "#FF6B6B",
+    backgroundColor: "#007bff",
     paddingVertical: 12,
     paddingHorizontal: 28,
     borderRadius: 12,
@@ -134,7 +140,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#eee",
+    borderColor: "#007bff",
     marginBottom: 12,
   },
 });

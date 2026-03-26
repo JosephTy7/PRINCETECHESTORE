@@ -8,7 +8,7 @@ export interface Product {
   price: number;
   image?: string;
   stock: number;
-  status: "active" | "inactive" | "archived";
+  status: "active" | "inactive" | "archived" | "coming";
   created_at: string;
   updated_at: string;
   category?: string;
@@ -94,7 +94,9 @@ function mapApiProductToProduct(api: any): Product {
       ? "active"
       : stock_status === "out"
         ? "inactive"
-        : "archived";
+        : stock_status === "coming"
+          ? "coming"
+          : "archived";
   const category =
     api.category_name ??
     (typeof api.category === "string" ? api.category : api.category?.name);

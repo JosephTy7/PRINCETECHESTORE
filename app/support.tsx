@@ -32,7 +32,12 @@ const FAQ_ITEMS = [
   {
     question: "Can I return a product?",
     answer:
-      "Yes, you can return products within 7 days of delivery. Contact the seller through WhatsApp to initiate a return.",
+      "You can only return a product if you find any defects or problems within the warranty period of the product purchased. Contact us through WhatsApp or email to initiate a return.",
+  },
+  {
+    question: "Do you offer refunds?",
+    answer:
+      "No, we do not offer refunds. Returns are only accepted for defective products within the warranty period.",
   },
   {
     question: "How do I contact a seller?",
@@ -132,31 +137,6 @@ export default function SupportScreen() {
             </View>
           ))}
         </View>
-
-        {/* Quick Links */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Quick Links</Text>
-
-          <TouchableOpacity style={styles.linkItem}>
-            <Text style={styles.linkText}>Shipping Policy</Text>
-            <Ionicons name="chevron-forward" size={16} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.linkItem}>
-            <Text style={styles.linkText}>Return Policy</Text>
-            <Ionicons name="chevron-forward" size={16} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.linkItem}>
-            <Text style={styles.linkText}>Privacy Policy</Text>
-            <Ionicons name="chevron-forward" size={16} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.linkItem}>
-            <Text style={styles.linkText}>Terms of Service</Text>
-            <Ionicons name="chevron-forward" size={16} color="#666" />
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -238,17 +218,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#666",
     lineHeight: 20,
-  },
-  linkItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f5f5f5",
-  },
-  linkText: {
-    fontSize: 15,
-    color: "#000",
   },
 });

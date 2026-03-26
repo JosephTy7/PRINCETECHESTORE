@@ -8,16 +8,16 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-    Animated,
-    Dimensions,
-    Easing,
-    Image,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Animated,
+  Dimensions,
+  Easing,
+  Image,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -26,20 +26,21 @@ const PRODUCT_GRID_WIDTH = (width - 48) / 2;
 
 // CATEGORIES will be computed from products inside the component
 
-const CATEGORY_COLORS: { [key: string]: string } = {
-  Computers: "#FFCDD2",
-  Accessories: "#B2DFDB",
-  Monitors: "#BBDEFB",
-  Furniture: "#FFF9C4",
-  Games: "#E1BEE7",
-};
+const CATEGORY_THEME_PALETTE = [{ bg: "#B3E5FC", text: "#01579B" }];
 
-const CATEGORY_TEXT_COLORS: { [key: string]: string } = {
-  Computers: "#C62828",
-  Accessories: "#00695C",
-  Monitors: "#1565C0",
-  Furniture: "#F57F17",
-  Games: "#6A1B9A",
+const getCategoryTheme = (category: string) => {
+  if (!category) {
+    return { bg: "#f0f0f0", text: "#000" };
+  }
+  let hash = 0;
+  for (let i = 0; i < category.length; i += 1) {
+    hash = (hash << 5) - hash + category.charCodeAt(i);
+    hash |= 0;
+  }
+
+  const theme =
+    CATEGORY_THEME_PALETTE[Math.abs(hash) % CATEGORY_THEME_PALETTE.length];
+  return theme;
 };
 
 const createSubcategories = (categoryProducts: any[]) => {
@@ -112,6 +113,10 @@ export default function HomeScreen() {
         onSearchChange={(t) => setSearchValue(t)}
         searchValue={searchValue}
         onSearchIconPress={() => setSearchOpen(true)}
+        onSearchClose={() => {
+          setSearchOpen(false);
+          setSearchValue("");
+        }}
         headerColor="#4F46E5"
       />
 
@@ -245,50 +250,47 @@ export default function HomeScreen() {
                   return (
                     <View key={index} style={styles.categorySection}>
                       {/* Category Header - Text Based */}
-                      <View
-                        style={[
-                          styles.categoryHeaderContainer,
-                          {
-                            backgroundColor:
-                              CATEGORY_COLORS[category] || "#f0f0f0",
-                          },
-                        ]}
-                      >
-                        <View style={styles.categoryHeaderLeft}>
-                          <Text
+                      {(() => {
+                        const theme = getCategoryTheme(category);
+                        return (
+                          <View
                             style={[
-                              styles.categoryTitle,
-                              {
-                                color: CATEGORY_TEXT_COLORS[category] || "#000",
-                              },
+                              styles.categoryHeaderContainer,
+                              { backgroundColor: theme.bg },
                             ]}
                           >
-                            {category}
-                          </Text>
-                          <Text
-                            style={[
-                              styles.categoryCount,
-                              {
-                                color: CATEGORY_TEXT_COLORS[category] || "#666",
-                              },
-                            ]}
-                          >
-                            {" "}
-                            ({categoryProducts.length} products)
-                          </Text>
-                        </View>
+                            <View style={styles.categoryHeaderLeft}>
+                              <Text
+                                style={[
+                                  styles.categoryTitle,
+                                  { color: theme.text },
+                                ]}
+                              >
+                                {category}
+                              </Text>
+                              <Text
+                                style={[
+                                  styles.categoryCount,
+                                  { color: theme.text, opacity: 0.8 },
+                                ]}
+                              >
+                                ({categoryProducts.length} products)
+                              </Text>
+                            </View>
 
-                        {categoryProducts.length > 4 && (
-                          <PressableScale
-                            style={styles.viewMoreSmall}
-                            onPress={() => handleShowMore(category)}
-                          >
-                            <Text style={styles.viewMoreSmallText}>
-                              View more
-                            </Text>
-                          </PressableScale>
-                        )}
-                      </View>
+                            {categoryProducts.length > 4 && (
+                              <PressableScale
+                                style={styles.viewMoreSmall}
+                                onPress={() => handleShowMore(category)}
+                              >
+                                <Text style={styles.viewMoreSmallText}>
+                                  View more
+                                </Text>
+                              </PressableScale>
+                            )}
+                          </View>
+                        );
+                      })()}
 
                       {/* Product Grid for First Subcategory */}
                       {subcategories.length > 0 && (

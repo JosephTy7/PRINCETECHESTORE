@@ -14,7 +14,6 @@ import {
     Alert,
     FlatList,
     Image,
-    ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -63,6 +62,11 @@ export default function CartScreen() {
     return sum + price * qty;
   }, 0);
 
+  const onGoBack = () => {
+    if (router.canGoBack && router.canGoBack()) {
+      router.back();
+    }
+  };
   if (items.length === 0) {
     return (
       <SafeAreaView
@@ -74,16 +78,7 @@ export default function CartScreen() {
         <Text style={styles.emptySubtitle}>
           Add some products to get started
         </Text>
-        <TouchableOpacity
-          style={styles.shopButton}
-          onPress={() => {
-            try {
-              router.back();
-            } catch (e) {
-              router.push("/(tabs)");
-            }
-          }}
-        >
+        <TouchableOpacity style={styles.shopButton} onPress={onGoBack}>
           <Text style={styles.shopButtonText}>Continue Shopping</Text>
         </TouchableOpacity>
       </SafeAreaView>
@@ -93,123 +88,113 @@ export default function CartScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => {
-            try {
-              router.back();
-            } catch (e) {
-              router.push("/(tabs)");
-            }
-          }}
-        >
+        <TouchableOpacity onPress={onGoBack}>
           <Ionicons name="chevron-back" size={24} color="#000" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Your Cart</Text>
         <View style={{ width: 24 }} />
       </View>
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={true}>
-        <FlatList
-          scrollEnabled={false}
-          data={items}
-          keyExtractor={(item, index) => `${item.id}-${item.product}-${index}`}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => (
-            <View style={styles.cartItem}>
-              <Image
-                source={
-                  typeof item.product_image === "string"
-                    ? { uri: item.product_image }
-                    : undefined
-                }
-                style={styles.image}
-              />
-              <View style={styles.details}>
-                <Text style={styles.name} numberOfLines={2}>
-                  {item.product_name || `Product ${item.product}`}
+      <FlatList
+        data={items}
+        keyExtractor={(item, index) => `${item.id}-${item.product}-${index}`}
+        contentContainerStyle={styles.list}
+        style={styles.listContainer}
+        renderItem={({ item }) => (
+          <View style={styles.cartItem}>
+            <Image
+              source={
+                typeof item.product_image === "string"
+                  ? { uri: item.product_image }
+                  : undefined
+              }
+              style={styles.image}
+            />
+            <View style={styles.details}>
+              <Text style={styles.name} numberOfLines={2}>
+                {String(item.product_name || `Product ${item.product}`)}
+              </Text>
+              {item.product_description && (
+                <Text style={styles.description} numberOfLines={2}>
+                  {String(item.product_description)}
                 </Text>
-                {item.product_description && (
-                  <Text style={styles.description} numberOfLines={2}>
-                    {item.product_description}
+              )}
+              {item.product_rating && (
+                <View style={styles.ratingContainer}>
+                  <Ionicons name="star" size={14} color="#ffd700" />
+                  <Text style={styles.rating}>
+                    {(Number(item.product_rating) || 0).toFixed(1)}
                   </Text>
-                )}
-                {item.product_rating && (
-                  <View style={styles.ratingContainer}>
-                    <Ionicons name="star" size={14} color="#ffd700" />
-                    <Text style={styles.rating}>
-                      {(Number(item.product_rating) || 0).toFixed(1)}
-                    </Text>
-                  </View>
-                )}
-                <Text style={styles.price}>
-                  K
-                  {(Number(item.price) || 0).toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </Text>
-
-                <View style={styles.quantityContainer}>
-                  <TouchableOpacity
-                    style={styles.quantityButton}
-                    onPress={() =>
-                      dispatch(
-                        updateCartItem({
-                          cartId: cart!.id,
-                          itemId: item.id,
-                          quantity: Math.max(1, item.quantity - 1),
-                        }),
-                      )
-                    }
-                  >
-                    <Ionicons name="remove" size={16} color="#000" />
-                  </TouchableOpacity>
-                  <Text style={styles.quantity}>{item.quantity}</Text>
-                  <TouchableOpacity
-                    style={styles.quantityButton}
-                    onPress={() => {
-                      const productData = products?.find(
-                        (p: any) => p.id === item.product,
-                      );
-                      const max =
-                        typeof productData?.stock === "number"
-                          ? Number(productData.stock)
-                          : Infinity;
-                      if (item.quantity + 1 > max) {
-                        Alert.alert(
-                          "Stock limit",
-                          `Only ${max} item${max === 1 ? "" : "s"} in stock`,
-                        );
-                        return;
-                      }
-                      dispatch(
-                        updateCartItem({
-                          cartId: cart!.id,
-                          itemId: item.id,
-                          quantity: item.quantity + 1,
-                        }),
-                      );
-                    }}
-                  >
-                    <Ionicons name="add" size={16} color="#000" />
-                  </TouchableOpacity>
                 </View>
-              </View>
+              )}
+              <Text style={styles.price}>
+                K
+                {(
+                  (Number(item.price) || 0) * (Number(item.quantity) || 0)
+                ).toLocaleString("en-US", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}
+              </Text>
 
-              <TouchableOpacity
-                style={styles.removeButton}
-                onPress={() =>
-                  handleRemove(
-                    item.id,
-                    item.product_name || `Product ${item.product}`,
-                  )
-                }
-              >
-                <Ionicons name="trash-outline" size={20} color="#ff0000" />
-              </TouchableOpacity>
+              <View style={styles.quantityContainer}>
+                <TouchableOpacity
+                  style={styles.quantityButton}
+                  onPress={() =>
+                    dispatch(
+                      updateCartItem({
+                        cartId: cart!.id,
+                        itemId: item.id,
+                        quantity: Math.max(1, item.quantity - 1),
+                      }),
+                    )
+                  }
+                >
+                  <Ionicons name="remove" size={16} color="#000" />
+                </TouchableOpacity>
+                <Text style={styles.quantity}>{String(item.quantity)}</Text>
+                <TouchableOpacity
+                  style={styles.quantityButton}
+                  onPress={() => {
+                    const productData = products?.find(
+                      (p: any) => p.id === item.product,
+                    );
+                    const maxStock = Number(productData?.stock);
+                    const max = Number.isFinite(maxStock) ? maxStock : Infinity;
+                    if (item.quantity + 1 > max) {
+                      Alert.alert(
+                        "Stock limit",
+                        `Only ${max} item${max === 1 ? "" : "s"} in stock`,
+                      );
+                      return;
+                    }
+                    dispatch(
+                      updateCartItem({
+                        cartId: cart!.id,
+                        itemId: item.id,
+                        quantity: item.quantity + 1,
+                      }),
+                    );
+                  }}
+                >
+                  <Ionicons name="add" size={16} color="#000" />
+                </TouchableOpacity>
+              </View>
             </View>
-          )}
-        />
-      </ScrollView>
+
+            <TouchableOpacity
+              style={styles.removeButton}
+              onPress={() =>
+                handleRemove(
+                  item.id,
+                  String(item.product_name || `Product ${item.product}`),
+                )
+              }
+            >
+              <Ionicons name="trash-outline" size={20} color="#ff0000" />
+            </TouchableOpacity>
+          </View>
+        )}
+      />
 
       <View style={styles.footer}>
         <View style={styles.totalContainer}>
@@ -253,8 +238,9 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#000",
   },
-  scrollView: {
+  listContainer: {
     flex: 1,
+    backgroundColor: "#f8f8f8",
   },
   emptyContainer: {
     flex: 1,

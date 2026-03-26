@@ -94,10 +94,10 @@ export const addToCart = createAsyncThunk(
       const productName = productData?.name;
       const productDescription = productData?.description;
       const productRating = productData?.rating;
-      const productStock =
-        typeof productData?.stock === "number"
-          ? Number(productData.stock)
-          : undefined;
+      const stockFromData = Number(productData?.stock);
+      const productStock = Number.isFinite(stockFromData)
+        ? stockFromData
+        : undefined;
 
       // Check if item already exists in cart (same product and unitType)
       const cart = state.cart.cart;
@@ -106,15 +106,32 @@ export const addToCart = createAsyncThunk(
           it.product === product && (!unitType || it.unit_type === unitType),
       );
       if (existing) {
+        const newQuantity = existing.quantity + quantity;
+        if (
+          typeof productStock === "number" &&
+          Number(newQuantity) > productStock
+        ) {
+          return rejectWithValue(
+            `Only ${productStock} item${productStock === 1 ? "" : "s"} available in stock`,
+          );
+        }
+
         // If exists, update quantity
         const updated = await apiClient.patch<CartItem>(
           `/carts/${cartId}/items/${existing.id}/`,
           {
-            quantity: existing.quantity + quantity,
+            quantity: newQuantity,
           },
         );
         return updated;
       }
+      // Check stock before adding new item
+      if (typeof productStock === "number" && Number(quantity) > productStock) {
+        return rejectWithValue(
+          `Only ${productStock} item${productStock === 1 ? "" : "s"} available in stock`,
+        );
+      }
+
       // Otherwise, add new item
       const item = await apiClient.post<CartItem>(`/carts/${cartId}/items/`, {
         cart: cartId,
@@ -147,7 +164,7 @@ export const updateCartItem = createAsyncThunk(
       itemId,
       quantity,
     }: { cartId: number; itemId: number; quantity: number },
-    { rejectWithValue, getState, dispatch },
+    { rejectWithValue, getState },
   ) => {
     try {
       const state = getState() as RootState;
@@ -160,27 +177,22 @@ export const updateCartItem = createAsyncThunk(
       // Check stock before updating
       const products = state.products.products || [];
       const productData = products.find((p) => p.id === item.product);
-      const productStock =
-        typeof productData?.stock === "number"
-          ? Number(productData.stock)
-          : undefined;
+      const stockFromData = Number(productData?.stock);
+      const productStock = Number.isFinite(stockFromData)
+        ? stockFromData
+        : undefined;
       if (typeof productStock === "number" && Number(quantity) > productStock) {
         return rejectWithValue(
           `Only ${productStock} item${productStock === 1 ? "" : "s"} available in stock`,
         );
       }
 
-      // Add back with new quantity
-      const result = await dispatch(
-        addToCart({
-          cartId,
-          product: item.product,
-          quantity,
-          unitPrice: item.price,
-        }),
-      ).unwrap();
-
-      return result;
+      // Update the item directly
+      const updated = await apiClient.patch<CartItem>(
+        `/carts/${cartId}/items/${itemId}/`,
+        { quantity },
+      );
+      return updated;
     } catch (error: any) {
       return rejectWithValue(error.message || "Failed to update cart item");
     }

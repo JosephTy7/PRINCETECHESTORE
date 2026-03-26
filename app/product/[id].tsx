@@ -104,11 +104,18 @@ export default function ProductDetailsScreen() {
   // that hooks remain in the same order on every render.
   const inWishlist = wishlist.includes(product?.id as any);
 
+  const isComingSoon =
+    (product &&
+      "stock_status" in product &&
+      (product as any).stock_status === "coming") ||
+    (product && "status" in product && (product as any).status === "coming");
+
   const isOutOfStock =
     (product &&
       "stock" in product &&
       typeof (product as any).stock === "number" &&
-      (product as any).stock <= 0) ||
+      (product as any).stock <= 0 &&
+      !isComingSoon) ||
     (product &&
       "status" in product &&
       ((product as any).status === "inactive" ||
@@ -177,11 +184,59 @@ export default function ProductDetailsScreen() {
     }
   };
 
+  const handlePreorder = async () => {
+    if (!user) {
+      Alert.alert("Login Required", "Please login to pre-order this item", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Login", onPress: () => router.push("/(auth)/login") },
+      ]);
+      return;
+    }
+
+    if (!cart) {
+      Alert.alert("Error", "No cart available");
+      return;
+    }
+
+    try {
+      await dispatch(
+        addToCartThunk({
+          cartId: cart.id,
+          product: product.id,
+          quantity,
+          unitPrice: product.price,
+        }),
+      ).unwrap();
+      Alert.alert("Success", `${product.name} pre-ordered!`, [
+        {
+          text: "Continue Shopping",
+          onPress: () => {
+            try {
+              router.back();
+            } catch (e) {
+              router.push("/(tabs)");
+            }
+          },
+        },
+        { text: "View Cart", onPress: () => router.push("/cart") },
+      ]);
+    } catch (err: any) {
+      Alert.alert("Error", err?.message || "Failed to pre-order item");
+    }
+  };
+
   const handleBuyNow = async () => {
     if (isOutOfStock) {
       Alert.alert("Out of Stock", "Cannot purchase an unavailable item.");
       return;
     }
+
+    if (isComingSoon) {
+      await handlePreorder();
+      router.push("/cart");
+      return;
+    }
+
     await handleAddToCart();
     router.push("/cart");
   };
@@ -344,12 +399,14 @@ export default function ProductDetailsScreen() {
               <Text style={styles.stockText}>
                 {isOutOfStock
                   ? "Out of stock"
-                  : "stock" in product &&
-                      typeof (product as any).stock === "number"
-                    ? (product as any).stock > 0
-                      ? "In Stock"
-                      : "Out of stock"
-                    : "Availability unknown"}
+                  : isComingSoon
+                    ? "Coming soon (pre-order available)"
+                    : "stock" in product &&
+                        typeof (product as any).stock === "number"
+                      ? (product as any).stock > 0
+                        ? "In Stock"
+                        : "Out of stock"
+                      : "Availability unknown"}
               </Text>
             </View>
           </View>
@@ -567,18 +624,25 @@ export default function ProductDetailsScreen() {
             styles.addToCartButton,
             isOutOfStock && styles.disabledButton,
           ]}
-          onPress={handleAddToCart}
+          onPress={isComingSoon ? handlePreorder : handleAddToCart}
           disabled={isOutOfStock}
         >
           <Ionicons name="cart-outline" size={20} color="#000" />
-          <Text style={styles.addToCartText}>Add to Cart</Text>
+          <Text style={styles.addToCartText}>
+            {isComingSoon ? "Pre-order" : "Add to Cart"}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.buyNowButton, isOutOfStock && styles.disabledButton]}
+          style={[
+            styles.buyNowButton,
+            (isOutOfStock || isComingSoon) && styles.disabledButton,
+          ]}
           onPress={handleBuyNow}
-          disabled={isOutOfStock}
+          disabled={isOutOfStock || isComingSoon}
         >
-          <Text style={styles.buyNowText}>Buy Now</Text>
+          <Text style={styles.buyNowText}>
+            {isComingSoon ? "Coming Soon" : "Buy Now"}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
