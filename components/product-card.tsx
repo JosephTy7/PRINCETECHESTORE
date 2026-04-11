@@ -45,7 +45,13 @@ export function ProductCard({ product }: ProductCardProps) {
   const formatPrice = (p: any) => {
     if (p == null) return "";
     const s = String(p);
-    return s.startsWith("K") ? s : `K${s}`;
+    const num = parseFloat(s.replace(/[^\d.-]/g, ""));
+    if (isNaN(num)) return s.startsWith("K") ? s : `K${s}`;
+    const formatted = num.toLocaleString("en-US", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+    return `K${formatted}`;
   };
 
   const isComingSoon =

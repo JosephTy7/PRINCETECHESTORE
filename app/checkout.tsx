@@ -74,9 +74,7 @@ export default function CheckoutScreen() {
     0,
   );
 
-  // apply a 2% service charge on all orders
-  const serviceCharge = totalPrice * 0.02;
-  const total = totalPrice + serviceCharge;
+  const total = totalPrice;
 
   const dispatch = useAppDispatch();
   const orderLoading = useAppSelector((s) => s.orders.loading);
@@ -255,7 +253,6 @@ export default function CheckoutScreen() {
               cartId: cart!.id,
               shipping_address: `${address}, ${landmark}`,
               billing_address: `${address}, ${landmark}`,
-              service_charge: serviceCharge,
             }),
           ).unwrap();
 
@@ -311,7 +308,6 @@ export default function CheckoutScreen() {
               cartId: cart!.id,
               shipping_address: `${address}, ${landmark}`,
               billing_address: `${address}, ${landmark}`,
-              service_charge: serviceCharge,
             }),
           ).unwrap();
 
@@ -372,7 +368,6 @@ export default function CheckoutScreen() {
             cartId: cart!.id,
             shipping_address: `${address}, ${landmark}`,
             billing_address: `${address}, ${landmark}`,
-            service_charge: serviceCharge,
           }),
         ).unwrap();
 
@@ -838,16 +833,6 @@ export default function CheckoutScreen() {
                 </View>
               )}
 
-              <View style={styles.summaryRow}>
-                <Text style={styles.totalLabel}>Service charge (2%)</Text>
-                <Text style={styles.totalValue}>
-                  K
-                  {serviceCharge.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </Text>
-              </View>
               <View style={styles.summaryRow}>
                 <Text style={styles.totalLabel}>Total</Text>
                 <Text style={styles.totalValue}>
