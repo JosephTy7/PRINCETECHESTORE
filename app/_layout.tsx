@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "@/contexts/auth-context";
 import { CartProvider } from "@/contexts/cart-context";
+import { MarketplaceProvider } from "@/contexts/marketplace-context";
 import { OrdersProvider } from "@/contexts/orders-context";
 import { ToastProvider } from "@/contexts/toast-context";
 import { WishlistProvider } from "@/contexts/wishlist-context";
@@ -28,18 +29,20 @@ export default function RootLayout() {
       <StoreProvider>
         <ToastProvider>
           <AuthProvider>
-            <CartProvider>
-              <WishlistProvider>
-                <OrdersProvider>
-                  <ThemeProvider
-                    value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-                  >
-                    <Slot />
-                    <StatusBar style="auto" />
-                  </ThemeProvider>
-                </OrdersProvider>
-              </WishlistProvider>
-            </CartProvider>
+            <MarketplaceProvider>
+              <CartProvider>
+                <WishlistProvider>
+                  <OrdersProvider>
+                    <ThemeProvider
+                      value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+                    >
+                      <Slot />
+                      <StatusBar style="auto" />
+                    </ThemeProvider>
+                  </OrdersProvider>
+                </WishlistProvider>
+              </CartProvider>
+            </MarketplaceProvider>
           </AuthProvider>
         </ToastProvider>
       </StoreProvider>

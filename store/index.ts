@@ -6,6 +6,7 @@ import productsReducer from "./slices/productsSlice";
 import reviewsReducer from "./slices/reviewsSlice";
 import viewHistoryReducer from "./slices/viewHistorySlice";
 import wishlistReducer from "./slices/wishlistSlice";
+import marketplaceReducer from "./slices/marketplaceSlice";
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     reviews: reviewsReducer,
     wishlist: wishlistReducer,
     viewHistory: viewHistoryReducer,
+    marketplace: marketplaceReducer,
   },
 });
 

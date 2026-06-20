@@ -1,5 +1,8 @@
 "use client";
 
+import AdminProfileSection from "@/components/marketplace/AdminProfileSection";
+import ApplyAsSellerSection from "@/components/marketplace/ApplyAsSellerSection";
+import SellerProfileSection from "@/components/marketplace/SellerProfileSection";
 import { useAuth } from "@/contexts/auth-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout as reduxLogout } from "@/store/slices/authSlice";
@@ -49,12 +52,21 @@ export default function ProfileScreen() {
     : ctxUser;
 
   const handleLogout = async () => {
-    if (reduxUser) {
-      // If logged in via Redux, dispatch Redux logout
-      await dispatch(reduxLogout()).unwrap();
-    } else {
-      // Otherwise use context logout
-      await ctxLogout();
+    try {
+      const logoutTasks: Promise<unknown>[] = [];
+
+      if (reduxUser) {
+        logoutTasks.push(dispatch(reduxLogout()).unwrap());
+      }
+
+      if (ctxUser) {
+        logoutTasks.push(ctxLogout());
+      }
+
+      await Promise.allSettled(logoutTasks);
+    } catch (error) {
+      console.error("Logout failed:", error);
+      throw error;
     }
   };
 
@@ -89,8 +101,17 @@ export default function ProfileScreen() {
         text: "Logout",
         style: "destructive",
         onPress: async () => {
-          await handleLogout();
-          router.replace("/(tabs)/profile");
+          try {
+            await handleLogout();
+          } catch (error) {
+            console.error("Logout cleanup failed:", error);
+          } finally {
+            try {
+              await router.replace("/(auth)/login" as any);
+            } catch (navError) {
+              console.error("Logout navigation failed:", navError);
+            }
+          }
         },
       },
     ]);
@@ -128,6 +149,11 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>Reviews</Text>
           </View>
         </View>
+
+        {/* Seller / Admin Marketplace Section */}
+        <SellerProfileSection />
+        <AdminProfileSection />
+        <ApplyAsSellerSection />
 
         {/* Menu Items */}
         <View style={styles.section}>

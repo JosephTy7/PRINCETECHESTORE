@@ -28,7 +28,7 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const dispatch = useAppDispatch();
-  const { loading: isLoading } = useAppSelector((s) => s.auth);
+  const { loading: isLoading } = useAppSelector((state) => state.auth);
   const { register: contextRegister } = useAuth();
 
   const usernameValid = username.trim().length > 0 && !username.includes(" ");
@@ -65,7 +65,6 @@ export default function RegisterScreen() {
     }
 
     try {
-      // Register with API first
       await dispatch(
         register({
           username,
@@ -77,7 +76,7 @@ export default function RegisterScreen() {
         }),
       ).unwrap();
 
-      // Also register locally for context auth fallback
+      // Keep context-based auth in sync for screens that use useAuth()
       try {
         await contextRegister({
           username,
@@ -88,8 +87,6 @@ export default function RegisterScreen() {
           password2: confirmPassword,
         });
       } catch (contextError) {
-        // Context registration failed, but API registration succeeded
-        // This is not critical, user can still login with API
         console.warn("Context registration failed:", contextError);
       }
 
@@ -113,7 +110,9 @@ export default function RegisterScreen() {
       >
         <View style={styles.content}>
           <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Sign up to start shopping</Text>
+          <Text style={styles.subtitle}>
+            Sign up to start shopping on Princetech
+          </Text>
 
           <View style={styles.form}>
             <Text style={styles.instructions}>
@@ -161,7 +160,7 @@ export default function RegisterScreen() {
                   passwordValid && styles.instructionDone,
                 ]}
               >
-                Password: at least 8 characters with letters and numbers
+                Password: at least 6 characters with letters and numbers
               </Text>
             </View>
             <View style={styles.instructionRow}>
@@ -179,6 +178,7 @@ export default function RegisterScreen() {
                 Passwords must match
               </Text>
             </View>
+
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Username</Text>
               <TextInput
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   button: {
-    backgroundColor: "#000",
+    backgroundColor: "#4F46E5",
     padding: 16,
     borderRadius: 8,
     alignItems: "center",
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   },
   link: {
     fontSize: 14,
-    color: "#000",
+    color: "#4F46E5",
     fontWeight: "600",
   },
   instructions: {

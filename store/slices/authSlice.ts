@@ -3,7 +3,7 @@ import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
 
 export interface User {
-  id: number;
+  id: number | string;
   username?: string;
   email: string;
   first_name?: string | null;
@@ -13,6 +13,9 @@ export interface User {
   is_verified?: boolean;
   created_at?: string;
   updated_at?: string;
+  role?: "buyer" | "seller" | "admin";
+  status?: "active" | "suspended" | "banned";
+  sellerId?: string;
   profile?: {
     bio?: string;
     location?: string;
@@ -84,11 +87,40 @@ export const login = createAsyncThunk(
   ) => {
     try {
       console.debug("[AuthSlice] Attempting login with:", credentials.email);
-      const response = await apiClient.post<{
-        access: string;
-        refresh: string;
-        user: User;
-      }>("/login/", credentials);
+      let response;
+
+      try {
+        response = await apiClient.post<{
+          access: string;
+          refresh: string;
+          user: User;
+        }>("/login/", credentials);
+      } catch (apiError) {
+        console.warn("[AuthSlice] API login failed, using mock:", apiError);
+        const { mockAuthService } =
+          await import("../../services/mock/marketplace-service");
+        const mockResult = await mockAuthService.login(
+          credentials.email,
+          credentials.password,
+        );
+        response = {
+          access: mockResult.access,
+          refresh: mockResult.refresh,
+          user: {
+            id: mockResult.user.id,
+            email: mockResult.user.email,
+            username: mockResult.user.username,
+            first_name: mockResult.user.firstName,
+            last_name: mockResult.user.lastName,
+            phone_number: null,
+            date_of_birth: null,
+            is_verified: mockResult.user.verified,
+            role: mockResult.user.role,
+            status: mockResult.user.status,
+            sellerId: mockResult.user.sellerId,
+          },
+        };
+      }
 
       console.debug("[AuthSlice] Login response received:", {
         hasAccess: !!response.access,
@@ -134,30 +166,50 @@ export const register = createAsyncThunk(
   ) => {
     try {
       console.debug("[AuthSlice] Attempting registration:", data.email);
-      const response = await apiClient.post<{
-        access: string;
-        refresh: string;
-        user: User;
-      }>("/register/", data);
-
-      console.debug("[AuthSlice] Registration response received:", {
-        hasAccess: !!response.access,
-        hasRefresh: !!response.refresh,
-        hasUser: !!response.user,
-        accessLength: response.access?.length,
-        refreshLength: response.refresh?.length,
-        responseKeys: Object.keys(response),
-      });
+      // Try real API first, fall back to mock
+      let response;
+      try {
+        response = await apiClient.post<{
+          access: string;
+          refresh: string;
+          user: User;
+        }>("/register/", data);
+      } catch (apiError) {
+        console.warn(
+          "[AuthSlice] API registration failed, using mock:",
+          apiError,
+        );
+        // Use mock service as fallback
+        const { mockAuthService } =
+          await import("../../services/mock/marketplace-service");
+        const mockResult = await mockAuthService.register({
+          ...data,
+          role: "buyer",
+        });
+        response = {
+          access: mockResult.access,
+          refresh: mockResult.refresh,
+          user: {
+            id: mockResult.user.id,
+            email: mockResult.user.email,
+            username: mockResult.user.username,
+            first_name: mockResult.user.firstName,
+            last_name: mockResult.user.lastName,
+            role: mockResult.user.role,
+            status: mockResult.user.status,
+            sellerId: mockResult.user.sellerId,
+            phone_number: null,
+            date_of_birth: null,
+            is_verified: mockResult.user.verified,
+          },
+        };
+      }
 
       if (response.access && response.refresh) {
         await AsyncStorage.setItem("access_token", response.access);
         await AsyncStorage.setItem("refresh_token", response.refresh);
         console.debug("[AuthSlice] Tokens saved to AsyncStorage");
       } else {
-        console.error(
-          "[AuthSlice] Registration response missing tokens:",
-          response,
-        );
         return rejectWithValue(
           "Registration response missing access or refresh token",
         );
@@ -182,11 +234,31 @@ export const logout = createAsyncThunk(
   "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
-      await apiClient.post("/logout/");
-      await AsyncStorage.removeItem("access_token");
-      await AsyncStorage.removeItem("refresh_token");
+      try {
+        await apiClient.post("/logout/");
+      } catch (apiError) {
+        console.warn(
+          "[AuthSlice] API logout failed, falling back to local logout:",
+          apiError,
+        );
+      }
+
+      await AsyncStorage.multiRemove([
+        ACCESS_TOKEN_KEY,
+        REFRESH_TOKEN_KEY,
+        CURRENT_USER_KEY,
+      ]);
       return null;
     } catch (error: any) {
+      try {
+        await AsyncStorage.multiRemove([
+          ACCESS_TOKEN_KEY,
+          REFRESH_TOKEN_KEY,
+          CURRENT_USER_KEY,
+        ]);
+      } catch (_cleanupError) {
+        // ignore cleanup errors
+      }
       return rejectWithValue(error.message || "Logout failed");
     }
   },
@@ -350,6 +422,10 @@ const authSlice = createSlice({
       .addCase(logout.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
+        state.user = null;
+        state.accessToken = null;
+        state.refreshToken = null;
+        state.isAuthenticated = false;
       });
 
     // Get current user
