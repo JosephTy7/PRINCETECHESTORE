@@ -3,6 +3,7 @@
 import { useAppDispatch } from "@/store/hooks";
 import { submitMerchantApplication } from "@/store/slices/marketplaceSlice";
 import { Ionicons } from "@expo/vector-icons";
+import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -27,10 +28,54 @@ export default function MerchantApplyScreen() {
   const [tpin, setTpin] = useState("");
   const [businessAddress, setBusinessAddress] = useState("");
   const [businessDescription, setBusinessDescription] = useState("");
+  const [storeLogo, setStoreLogo] = useState<string | null>(null);
+  const [storeLogoName, setStoreLogoName] = useState<string | null>(null);
+  const [nrcDocument, setNrcDocument] = useState<string | null>(null);
+  const [nrcDocumentName, setNrcDocumentName] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const handlePickStoreLogo = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "image/*",
+        copyToCacheDirectory: false,
+      });
+      if (result.type === "success") {
+        setStoreLogo(result.uri);
+        setStoreLogoName(result.name);
+      }
+    } catch (error: any) {
+      Alert.alert("Upload Error", error.message || "Unable to select a logo");
+    }
+  };
+
+  const handlePickNrcDocument = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "*/*",
+        copyToCacheDirectory: false,
+      });
+      if (result.type === "success") {
+        setNrcDocument(result.uri);
+        setNrcDocumentName(result.name);
+      }
+    } catch (error: any) {
+      Alert.alert(
+        "Upload Error",
+        error.message || "Unable to select a document",
+      );
+    }
+  };
+
   const handleSubmit = async () => {
-    if (!fullName || !businessName || !phoneNumber || !email || !tpin || !businessAddress) {
+    if (
+      !fullName ||
+      !businessName ||
+      !phoneNumber ||
+      !email ||
+      !tpin ||
+      !businessAddress
+    ) {
       Alert.alert("Error", "Please fill in all required fields");
       return;
     }
@@ -46,7 +91,9 @@ export default function MerchantApplyScreen() {
           tpin,
           businessAddress,
           businessDescription,
-        })
+          storeLogo,
+          nrcDocument,
+        }),
       ).unwrap();
       Alert.alert(
         "Application Submitted",
@@ -56,7 +103,7 @@ export default function MerchantApplyScreen() {
             text: "OK",
             onPress: () => router.back(),
           },
-        ]
+        ],
       );
     } catch (err: any) {
       Alert.alert("Error", err || "Failed to submit application");
@@ -79,10 +126,7 @@ export default function MerchantApplyScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <ScrollView
-          style={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           {/* Info Banner */}
           <View style={styles.infoBanner}>
             <Ionicons name="information-circle" size={20} color="#4F46E5" />
@@ -171,25 +215,54 @@ export default function MerchantApplyScreen() {
             />
           </View>
 
-          {/* Document Upload Placeholder */}
+          {/* Document Upload Section */}
           <View style={styles.uploadSection}>
             <Text style={styles.formLabel}>Store Logo</Text>
-            <View style={styles.uploadBox}>
+            <TouchableOpacity
+              style={styles.uploadBox}
+              onPress={handlePickStoreLogo}
+            >
               <Ionicons name="cloud-upload-outline" size={32} color="#9CA3AF" />
-              <Text style={styles.uploadText}>Upload store logo</Text>
-            </View>
+              <View style={styles.uploadContent}>
+                <Text style={styles.uploadText}>
+                  {storeLogoName ? storeLogoName : "Tap to upload store logo"}
+                </Text>
+                {storeLogo && (
+                  <Text style={styles.uploadHint}>
+                    Selected file will be saved with your application.
+                  </Text>
+                )}
+              </View>
+            </TouchableOpacity>
           </View>
 
           <View style={styles.uploadSection}>
             <Text style={styles.formLabel}>NRC / Business Document</Text>
-            <View style={styles.uploadBox}>
+            <TouchableOpacity
+              style={styles.uploadBox}
+              onPress={handlePickNrcDocument}
+            >
               <Ionicons name="document-outline" size={32} color="#9CA3AF" />
-              <Text style={styles.uploadText}>Upload NRC or business registration</Text>
-            </View>
+              <View style={styles.uploadContent}>
+                <Text style={styles.uploadText}>
+                  {nrcDocumentName
+                    ? nrcDocumentName
+                    : "Tap to upload NRC or business registration"}
+                </Text>
+                {nrcDocument && (
+                  <Text style={styles.uploadHint}>
+                    Selected file will be saved with your application.
+                  </Text>
+                )}
+              </View>
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity
-            style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+            style={[
+              styles.submitButton,
+              submitting && styles.submitButtonDisabled,
+            ]}
             onPress={handleSubmit}
             disabled={submitting}
           >
@@ -280,6 +353,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     backgroundColor: "#fff",
+  },
+  uploadContent: {
+    alignItems: "center",
+  },
+  uploadHint: {
+    marginTop: 4,
+    fontSize: 12,
+    color: "#6B7280",
   },
   uploadText: {
     fontSize: 14,

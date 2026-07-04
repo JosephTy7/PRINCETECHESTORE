@@ -2,32 +2,37 @@
 
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  fetchAllApplications,
-  fetchPendingApplications,
-  approveApplication,
-  rejectApplication,
-  suspendSeller,
-  fetchAllSellers,
+    approveApplication,
+    fetchAllApplications,
+    fetchAllSellers,
+    fetchPendingApplications,
+    rejectApplication,
+    suspendSeller,
 } from "@/store/slices/marketplaceSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Alert,
+    FlatList,
+    Image,
+    Linking,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function MerchantManagementScreen() {
   const dispatch = useAppDispatch();
   const { merchantApplications, pendingApplications, sellers } = useAppSelector(
-    (s) => s.marketplace
+    (s) => s.marketplace,
   );
   const [tab, setTab] = useState<"pending" | "all" | "sellers">("pending");
+  const [expandedApplicationId, setExpandedApplicationId] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
     dispatch(fetchPendingApplications());
@@ -44,7 +49,7 @@ export default function MerchantManagementScreen() {
           try {
             await dispatch(approveApplication(appId)).unwrap();
             Alert.alert("Success", "Merchant approved");
-          } catch (err) {
+          } catch {
             Alert.alert("Error", "Failed to approve");
           }
         },
@@ -62,7 +67,7 @@ export default function MerchantManagementScreen() {
           try {
             await dispatch(rejectApplication(appId)).unwrap();
             Alert.alert("Done", "Application rejected");
-          } catch (err) {
+          } catch {
             Alert.alert("Error", "Failed to reject");
           }
         },
@@ -83,12 +88,12 @@ export default function MerchantManagementScreen() {
             try {
               await dispatch(suspendSeller(sellerId)).unwrap();
               Alert.alert("Done", "Seller suspended");
-            } catch (err) {
+            } catch {
               Alert.alert("Error", "Failed to suspend");
             }
           },
         },
-      ]
+      ],
     );
   };
 
@@ -107,13 +112,23 @@ export default function MerchantManagementScreen() {
     }
   };
 
+  const toggleApplicationDetails = (appId: string) => {
+    setExpandedApplicationId((current) => (current === appId ? null : appId));
+  };
+
   const renderApplication = ({ item }: any) => {
     const colors = getStatusColor(item.status);
+    const isExpanded = expandedApplicationId === item.id;
+
     return (
       <View style={styles.appCard}>
         <View style={styles.appHeader}>
           <View style={styles.appAvatar}>
-            <Ionicons name="person" size={24} color="#4F46E5" />
+            {item.storeLogo ? (
+              <Image source={{ uri: item.storeLogo }} style={styles.appLogo} />
+            ) : (
+              <Ionicons name="person" size={24} color="#4F46E5" />
+            )}
           </View>
           <View style={styles.appInfo}>
             <Text style={styles.appName}>{item.fullName}</Text>
@@ -141,14 +156,87 @@ export default function MerchantManagementScreen() {
               {item.businessAddress}
             </Text>
           </View>
-          <Text style={styles.appDescription} numberOfLines={2}>
-            {item.businessDescription}
+          <Text style={styles.appDescription}>
+            {item.businessDescription || "No business description provided."}
           </Text>
         </View>
 
-        <Text style={styles.appDate}>
-          Applied: {new Date(item.appliedAt).toLocaleDateString()}
-        </Text>
+        <View style={styles.cardFooter}>
+          <TouchableOpacity
+            style={styles.detailsToggle}
+            onPress={() => toggleApplicationDetails(item.id)}
+          >
+            <Ionicons
+              name={isExpanded ? "chevron-up" : "chevron-down"}
+              size={16}
+              color="#4F46E5"
+            />
+            <Text style={styles.detailsToggleText}>
+              {isExpanded ? "Hide full details" : "View full details"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {isExpanded && (
+          <View style={styles.expandedDetails}>
+            <View style={styles.detailSection}>
+              <Text style={styles.detailLabel}>TPIN</Text>
+              <Text style={styles.detailValue}>
+                {item.tpin || "Not provided"}
+              </Text>
+            </View>
+            <View style={styles.detailSection}>
+              <Text style={styles.detailLabel}>Business Address</Text>
+              <Text style={styles.detailValue}>
+                {item.businessAddress || "Not provided"}
+              </Text>
+            </View>
+            <View style={styles.detailSection}>
+              <Text style={styles.detailLabel}>Business Description</Text>
+              <Text style={styles.detailValue}>
+                {item.businessDescription || "No description provided."}
+              </Text>
+            </View>
+            <View style={styles.detailSection}>
+              <Text style={styles.detailLabel}>Application Timeline</Text>
+              <Text style={styles.detailValue}>
+                Applied: {new Date(item.appliedAt).toLocaleString()}
+              </Text>
+              {item.reviewedAt ? (
+                <Text style={styles.detailValue}>
+                  Reviewed: {new Date(item.reviewedAt).toLocaleString()}
+                </Text>
+              ) : null}
+            </View>
+
+            <View style={styles.docRow}>
+              {item.storeLogo ? (
+                <View style={styles.imagePreviewBox}>
+                  <Image
+                    source={{ uri: item.storeLogo }}
+                    style={styles.previewImage}
+                  />
+                  <Text style={styles.previewLabel}>Store logo</Text>
+                </View>
+              ) : null}
+              {item.nrcDocument ? (
+                <TouchableOpacity
+                  style={styles.docButton}
+                  onPress={() =>
+                    Linking.openURL(item.nrcDocument).catch(() =>
+                      Alert.alert("Error", "Unable to open document"),
+                    )
+                  }
+                >
+                  <Ionicons name="document-text" size={16} color="#4F46E5" />
+                  <Text style={styles.docButtonText}>
+                    View uploaded document
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
+        )}
 
         {item.status === "pending" && (
           <View style={styles.appActions}>
@@ -244,8 +332,16 @@ export default function MerchantManagementScreen() {
       {/* Tabs */}
       <View style={styles.tabRow}>
         {[
-          { key: "pending", label: "Pending", count: pendingApplications.length },
-          { key: "all", label: "Applications", count: merchantApplications.length },
+          {
+            key: "pending",
+            label: "Pending",
+            count: pendingApplications.length,
+          },
+          {
+            key: "all",
+            label: "Applications",
+            count: merchantApplications.length,
+          },
           { key: "sellers", label: "Sellers", count: sellers.length },
         ].map((t) => (
           <TouchableOpacity
@@ -270,11 +366,7 @@ export default function MerchantManagementScreen() {
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <Ionicons
-              name={
-                tab === "pending"
-                  ? "checkmark-done"
-                  : "storefront-outline"
-              }
+              name={tab === "pending" ? "checkmark-done" : "storefront-outline"}
               size={64}
               color="#D1D5DB"
             />
@@ -371,6 +463,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  appLogo: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+  },
   appInfo: {
     flex: 1,
   },
@@ -408,10 +505,76 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#374151",
     marginTop: 4,
+    lineHeight: 18,
   },
   appDate: {
     fontSize: 11,
     color: "#9CA3AF",
+  },
+  cardFooter: {
+    marginTop: 4,
+  },
+  detailsToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+  },
+  detailsToggleText: {
+    color: "#4F46E5",
+    fontWeight: "600",
+    fontSize: 13,
+  },
+  expandedDetails: {
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: "#F9FAFB",
+    gap: 10,
+  },
+  detailSection: {
+    gap: 2,
+  },
+  detailLabel: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#4B5563",
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  detailValue: {
+    fontSize: 13,
+    color: "#374151",
+    lineHeight: 18,
+  },
+  docRow: {
+    marginTop: 4,
+    gap: 10,
+  },
+  imagePreviewBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  previewImage: {
+    width: 42,
+    height: 42,
+    borderRadius: 8,
+  },
+  previewLabel: {
+    fontSize: 13,
+    color: "#374151",
+    fontWeight: "500",
+  },
+  docButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  docButtonText: {
+    marginLeft: 8,
+    color: "#4F46E5",
+    fontWeight: "600",
   },
   appActions: {
     flexDirection: "row",

@@ -3,20 +3,21 @@
 import { useMarketplace } from "@/contexts/marketplace-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  fetchSellerOrders,
-  fetchSellerProducts,
-  fetchSellerAnalytics,
+    fetchSellerAnalytics,
+    fetchSellerOrders,
+    fetchSellerProducts,
 } from "@/store/slices/marketplaceSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Dimensions,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Dimensions,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -25,17 +26,33 @@ const { width } = Dimensions.get("window");
 export default function SellerDashboardScreen() {
   const { currentSeller } = useMarketplace();
   const dispatch = useAppDispatch();
+  const [refreshing, setRefreshing] = useState(false);
   const { sellerProducts, sellerOrders, sellerAnalytics } = useAppSelector(
-    (s) => s.marketplace
+    (s) => s.marketplace,
   );
 
-  useEffect(() => {
-    if (currentSeller?.id) {
-      dispatch(fetchSellerProducts(currentSeller.id));
-      dispatch(fetchSellerOrders(currentSeller.id));
-      dispatch(fetchSellerAnalytics(currentSeller.id));
-    }
+  const loadDashboardData = useCallback(async () => {
+    if (!currentSeller?.id) return;
+
+    await Promise.all([
+      dispatch(fetchSellerProducts(currentSeller.id)),
+      dispatch(fetchSellerOrders(currentSeller.id)),
+      dispatch(fetchSellerAnalytics(currentSeller.id)),
+    ]);
   }, [currentSeller?.id, dispatch]);
+
+  useEffect(() => {
+    void loadDashboardData();
+  }, [loadDashboardData]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await loadDashboardData();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadDashboardData]);
 
   const stats = useMemo(() => {
     const totalProducts = sellerProducts.length;
@@ -44,10 +61,10 @@ export default function SellerDashboardScreen() {
       .filter((o) => o.status === "completed" || o.status === "processing")
       .reduce((sum, o) => sum + o.total, 0);
     const pendingOrders = sellerOrders.filter(
-      (o) => o.status === "pending"
+      (o) => o.status === "pending",
     ).length;
     const lowStock = sellerProducts.filter(
-      (p) => p.stockStatus === "low_stock" || p.stockStatus === "out_of_stock"
+      (p) => p.stockStatus === "low_stock" || p.stockStatus === "out_of_stock",
     ).length;
 
     return { totalProducts, totalOrders, revenue, pendingOrders, lowStock };
@@ -57,7 +74,7 @@ export default function SellerDashboardScreen() {
     return [...sellerOrders]
       .sort(
         (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       )
       .slice(0, 5);
   }, [sellerOrders]);
@@ -124,6 +141,14 @@ export default function SellerDashboardScreen() {
       <ScrollView
         style={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={["#4F46E5"]}
+            tintColor="#4F46E5"
+          />
+        }
       >
         {/* Stats Cards */}
         <View style={styles.statsGrid}>
@@ -165,9 +190,7 @@ export default function SellerDashboardScreen() {
               {stats.lowStock} product{stats.lowStock > 1 ? "s" : ""} with low
               or out of stock
             </Text>
-            <TouchableOpacity
-              onPress={() => router.push("/(seller)/products")}
-            >
+            <TouchableOpacity onPress={() => router.push("/(seller)/products")}>
               <Text style={styles.warningAction}>View</Text>
             </TouchableOpacity>
           </View>
@@ -193,7 +216,9 @@ export default function SellerDashboardScreen() {
               </View>
               <Text style={styles.quickActionTitle}>{action.title}</Text>
               {action.count !== null && (
-                <Text style={[styles.quickActionCount, { color: action.color }]}>
+                <Text
+                  style={[styles.quickActionCount, { color: action.color }]}
+                >
                   {action.count}
                 </Text>
               )}
@@ -252,7 +277,7 @@ export default function SellerDashboardScreen() {
             <View style={styles.chartBars}>
               {sellerAnalytics.revenue.slice(-6).map((item, index) => {
                 const maxAmount = Math.max(
-                  ...sellerAnalytics.revenue.map((r) => r.amount)
+                  ...sellerAnalytics.revenue.map((r) => r.amount),
                 );
                 const height = (item.amount / maxAmount) * 120;
                 return (

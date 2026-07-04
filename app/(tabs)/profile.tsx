@@ -119,21 +119,29 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <ScrollView style={styles.container}>
-        {/* Profile Header */}
-        <View style={styles.header}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {user?.firstName?.[0]}
-              {user?.lastName?.[0]}
-            </Text>
-          </View>
-          <Text style={styles.name}>
-            {user?.firstName} {user?.lastName}
+      <View style={styles.header}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>
+            {user?.firstName?.[0]}
+            {user?.lastName?.[0]}
           </Text>
-          <Text style={styles.email}>{user?.email}</Text>
         </View>
+        <Text style={styles.name}>
+          {user?.firstName} {user?.lastName}
+        </Text>
+        <Text style={styles.email}>{user?.email}</Text>
+      </View>
 
+      <View style={styles.roleAccessSection}>
+        <SellerProfileSection />
+        <AdminProfileSection />
+        <ApplyAsSellerSection />
+      </View>
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+      >
         {/* Stats */}
         <View style={styles.statsContainer}>
           <View style={styles.statCard}>
@@ -149,11 +157,6 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>Reviews</Text>
           </View>
         </View>
-
-        {/* Seller / Admin Marketplace Section */}
-        <SellerProfileSection />
-        <AdminProfileSection />
-        <ApplyAsSellerSection />
 
         {/* Menu Items */}
         <View style={styles.section}>
@@ -249,6 +252,18 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 24,
+  },
+  roleAccessSection: {
+    backgroundColor: "#fff",
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
   },
   loginContainer: {
     flex: 1,

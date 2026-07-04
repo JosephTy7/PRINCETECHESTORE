@@ -1,17 +1,21 @@
 "use client";
 
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchAdminStats, fetchPendingApplications } from "@/store/slices/marketplaceSlice";
+import {
+    fetchAdminStats,
+    fetchPendingApplications,
+} from "@/store/slices/marketplaceSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  Dimensions,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Dimensions,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -19,15 +23,31 @@ const { width } = Dimensions.get("window");
 
 export default function AdminDashboardScreen() {
   const dispatch = useAppDispatch();
+  const [refreshing, setRefreshing] = useState(false);
   const { adminStats, adminRevenueChart, adminLoading } = useAppSelector(
-    (s) => s.marketplace
+    (s) => s.marketplace,
   );
   const { pendingApplications } = useAppSelector((s) => s.marketplace);
 
-  useEffect(() => {
-    dispatch(fetchAdminStats());
-    dispatch(fetchPendingApplications());
+  const loadDashboardData = useCallback(async () => {
+    await Promise.all([
+      dispatch(fetchAdminStats()),
+      dispatch(fetchPendingApplications()),
+    ]);
   }, [dispatch]);
+
+  useEffect(() => {
+    void loadDashboardData();
+  }, [loadDashboardData]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await loadDashboardData();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadDashboardData]);
 
   const quickActions = [
     {
@@ -81,6 +101,14 @@ export default function AdminDashboardScreen() {
       <ScrollView
         style={styles.content}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={["#4F46E5"]}
+            tintColor="#4F46E5"
+          />
+        }
       >
         {/* Platform Stats */}
         {adminStats && (
@@ -190,7 +218,7 @@ export default function AdminDashboardScreen() {
               <View style={styles.chartBars}>
                 {adminRevenueChart.map((item: any, index: number) => {
                   const maxRevenue = Math.max(
-                    ...adminRevenueChart.map((r: any) => r.revenue)
+                    ...adminRevenueChart.map((r: any) => r.revenue),
                   );
                   const height = (item.revenue / maxRevenue) * 140;
                   return (
