@@ -1,15 +1,11 @@
 // Use .js extensions for ESM runtime resolution when running via ts-node
 import { delay } from "../data/mock/marketplace-data.js";
-import {
-    mockAdminService,
-    mockMerchantService,
-    mockSellerService,
-} from "../services/mock/marketplace-service.js";
+import { marketplaceApi } from "../services/api/marketplace";
 
 async function runSimulation() {
   console.log("Starting merchant flow simulation...");
 
-  const application = await mockMerchantService.submitApplication({
+  const application = await marketplaceApi.submitApplication({
     fullName: "Test Merchant",
     businessName: "TestStore",
     phoneNumber: "+1000000000",
@@ -20,16 +16,16 @@ async function runSimulation() {
   });
   console.log("Submitted application:", application.id, application.status);
 
-  const pending = await mockMerchantService.getPendingApplications();
+  const pending = await marketplaceApi.getPendingApplications();
   const found = pending.find((p) => p.id === application.id);
   console.log("Pending contains application:", !!found);
 
-  await mockMerchantService.approveApplication(application.id);
+  await marketplaceApi.approveApplication(application.id);
   console.log("Application approved by admin.");
 
   await delay(200);
 
-  const sellers = await mockAdminService.getAllSellers();
+  const sellers = await marketplaceApi.getAllSellers();
   const seller = sellers.find(
     (s) => s.businessName === application.businessName,
   );
@@ -39,7 +35,7 @@ async function runSimulation() {
   }
   console.log("Found seller:", seller.id, seller.businessName);
 
-  const product = await mockSellerService.createProduct({
+  const product = await marketplaceApi.createProduct({
     sellerId: seller.id,
     name: "Test Product",
     description: "A product used for simulation",
@@ -51,19 +47,19 @@ async function runSimulation() {
   } as any);
   console.log("Product created:", product.id, product.name);
 
-  const marketProducts = await mockSellerService.getAllProducts();
+  const marketProducts = await marketplaceApi.getAllProducts();
   const visible = marketProducts.find((p) => p.id === product.id);
   console.log("Product visible to buyers:", !!visible);
 
-  const updated = await mockSellerService.updateProduct(product.id, {
+  const updated = await marketplaceApi.updateProduct(product.id, {
     name: "Test Product Updated",
   });
   console.log("Product updated name:", updated.name === "Test Product Updated");
 
-  await mockSellerService.deleteProduct(product.id);
+  await marketplaceApi.deleteProduct(product.id);
   console.log("Product deleted.");
 
-  const afterDelete = await mockSellerService.getAllProducts();
+  const afterDelete = await marketplaceApi.getAllProducts();
   const stillVisible = afterDelete.find((p) => p.id === product.id);
   console.log("Product still visible after delete:", !!stillVisible);
 

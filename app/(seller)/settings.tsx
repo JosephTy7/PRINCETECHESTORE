@@ -1,21 +1,21 @@
 "use client";
 
 import { useMarketplace } from "@/contexts/marketplace-context";
+import { marketplaceApi } from "@/services/api/marketplace";
 import { useAppDispatch } from "@/store/hooks";
-import { mockSellerService } from "@/services/mock/marketplace-service";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -25,21 +25,21 @@ export default function StoreSettingsScreen() {
 
   const [storeName, setStoreName] = useState(currentSeller?.businessName || "");
   const [description, setDescription] = useState(
-    currentSeller?.businessDescription || ""
+    currentSeller?.businessDescription || "",
   );
   const [phone, setPhone] = useState(currentSeller?.contactInfo.phone || "");
   const [email, setEmail] = useState(currentSeller?.contactInfo.email || "");
   const [address, setAddress] = useState(
-    currentSeller?.contactInfo.address || ""
+    currentSeller?.contactInfo.address || "",
   );
   const [facebook, setFacebook] = useState(
-    currentSeller?.socialLinks.facebook || ""
+    currentSeller?.socialLinks.facebook || "",
   );
   const [instagram, setInstagram] = useState(
-    currentSeller?.socialLinks.instagram || ""
+    currentSeller?.socialLinks.instagram || "",
   );
   const [whatsapp, setWhatsapp] = useState(
-    currentSeller?.socialLinks.whatsapp || ""
+    currentSeller?.socialLinks.whatsapp || "",
   );
   const [saving, setSaving] = useState(false);
 
@@ -47,7 +47,7 @@ export default function StoreSettingsScreen() {
     if (!currentSeller) return;
     setSaving(true);
     try {
-      await mockSellerService.updateStoreSettings(currentSeller.id, {
+      await marketplaceApi.updateStoreSettings(currentSeller.id, {
         businessName: storeName,
         businessDescription: description,
         contactInfo: {
@@ -95,17 +95,16 @@ export default function StoreSettingsScreen() {
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <ScrollView
-          style={styles.content}
-          showsVerticalScrollIndicator={false}
-        >
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
           {/* Store Preview */}
           <View style={styles.previewSection}>
             <View style={styles.previewBanner}>
               <View style={styles.previewLogo}>
                 <Ionicons name="storefront" size={32} color="#4F46E5" />
               </View>
-              <Text style={styles.previewName}>{storeName || "Your Store"}</Text>
+              <Text style={styles.previewName}>
+                {storeName || "Your Store"}
+              </Text>
               <Text style={styles.previewDescription} numberOfLines={2}>
                 {description || "Store description"}
               </Text>
@@ -267,9 +266,7 @@ export default function StoreSettingsScreen() {
                       style={[
                         styles.verifiedText,
                         {
-                          color: currentSeller.verified
-                            ? "#10B981"
-                            : "#D97706",
+                          color: currentSeller.verified ? "#10B981" : "#D97706",
                         },
                       ]}
                     >

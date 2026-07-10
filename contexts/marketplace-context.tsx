@@ -1,7 +1,7 @@
 "use client";
 
-import type { MockSeller } from "@/data/mock/marketplace-data";
-import { mockSellerService } from "@/services/mock/marketplace-service";
+// Use the real marketplace API. Seller shape is backend-defined; keep as `any` for now.
+import { marketplaceApi } from "@/services/api/marketplace";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setViewMode } from "@/store/slices/marketplaceSlice";
 import React, { createContext, useContext, useEffect, useState } from "react";
@@ -9,7 +9,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 interface MarketplaceContextType {
   viewMode: "buyer" | "seller" | "admin";
   setViewMode: (mode: "buyer" | "seller" | "admin") => void;
-  currentSeller: MockSeller | null;
+  currentSeller: any | null;
   isSeller: boolean;
   isAdmin: boolean;
   isBuyer: boolean;
@@ -29,7 +29,7 @@ export function MarketplaceProvider({
   const dispatch = useAppDispatch();
   const reduxViewMode = useAppSelector((s) => s.marketplace.viewMode);
   const authUser = useAppSelector((s) => s.auth.user);
-  const [currentSeller, setCurrentSeller] = useState<MockSeller | null>(null);
+  const [currentSeller, setCurrentSeller] = useState<any | null>(null);
   const [sellerLoading, setSellerLoading] = useState(false);
 
   const loadSeller = async () => {
@@ -56,21 +56,25 @@ export function MarketplaceProvider({
 
       // 1) Direct sellerId from the auth payload
       if (mockUser.sellerId) {
-        seller = await mockSellerService.getSeller(mockUser.sellerId);
+        seller = await marketplaceApi.getSeller(mockUser.sellerId);
       }
 
       // 2) Match by user ID
       if (!seller && userId) {
-        seller = await mockSellerService.getSellerByUserId(userId);
+        seller = await marketplaceApi.getSellerByUserId(userId);
       }
 
-      // 3) Match by seller email or full name (covers mock data cases)
+      // 3) Match by seller email or full name (covers legacy cases)
       if (!seller && userEmail) {
-        const allSellers = await mockSellerService.getAllSellers();
+        const allSellers = await marketplaceApi.getAllSellers();
         seller =
-          allSellers.find((s) => s.email.toLowerCase() === userEmail) ||
           allSellers.find(
-            (s) => `${s.fullName}`.toLowerCase() === userName.toLowerCase(),
+            (s) => String(s.email || "").toLowerCase() === userEmail,
+          ) ||
+          allSellers.find(
+            (s) =>
+              `${s.fullName || s.businessName || ""}`.toLowerCase() ===
+              userName.toLowerCase(),
           );
       }
 

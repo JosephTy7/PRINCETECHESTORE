@@ -1,21 +1,21 @@
 "use client";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { mockAuthService } from "@/services/mock/marketplace-service";
+import { userService } from "@/services/api/users";
+import { useAppDispatch } from "@/store/hooks";
+import type { User as AppUser } from "@/store/slices/authSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    FlatList,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import type { MockUser } from "@/data/mock/marketplace-data";
 
 const ROLE_COLORS: Record<string, { bg: string; text: string }> = {
   buyer: { bg: "#DBEAFE", text: "#3B82F6" },
@@ -31,7 +31,7 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
 
 export default function AdminUsersScreen() {
   const dispatch = useAppDispatch();
-  const [users, setUsers] = useState<MockUser[]>([]);
+  const [users, setUsers] = useState<AppUser[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -42,8 +42,8 @@ export default function AdminUsersScreen() {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const data = await mockAuthService.getAllUsers();
-      setUsers(data);
+      const resp = await userService.getUsers({ page_size: 200 });
+      setUsers(resp.results || []);
     } catch (err) {
       console.error("Failed to load users", err);
     } finally {
@@ -62,7 +62,10 @@ export default function AdminUsersScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              await mockAuthService.updateUserStatus(userId, "suspended");
+              await userService.suspendUser(Number(userId)).catch(async () => {
+                // Try activate/deactivate by id string fallback
+                await userService.suspendUser(Number(userId));
+              });
               await loadUsers();
               Alert.alert("Done", "User suspended");
             } catch (err) {
@@ -70,30 +73,28 @@ export default function AdminUsersScreen() {
             }
           },
         },
-      ]
+      ],
     );
   };
 
   const handleReactivate = (userId: string, userName: string) => {
-    Alert.alert(
-      "Reactivate User",
-      `Reactivate ${userName}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Reactivate",
-          onPress: async () => {
-            try {
-              await mockAuthService.updateUserStatus(userId, "active");
-              await loadUsers();
-              Alert.alert("Done", "User reactivated");
-            } catch (err) {
-              Alert.alert("Error", "Failed to reactivate user");
-            }
-          },
+    Alert.alert("Reactivate User", `Reactivate ${userName}?`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Reactivate",
+        onPress: async () => {
+          try {
+            await userService.activateUser(Number(userId)).catch(async () => {
+              await userService.activateUser(Number(userId));
+            });
+            await loadUsers();
+            Alert.alert("Done", "User reactivated");
+          } catch (err) {
+            Alert.alert("Error", "Failed to reactivate user");
+          }
         },
-      ]
-    );
+      },
+    ]);
   };
 
   const filteredUsers = users.filter((u) => {
@@ -143,8 +144,14 @@ export default function AdminUsersScreen() {
           </View>
         }
         renderItem={({ item }) => {
-          const roleColor = ROLE_COLORS[item.role] || { bg: "#F3F4F6", text: "#6B7280" };
-          const statusColor = STATUS_COLORS[item.status] || { bg: "#F3F4F6", text: "#6B7280" };
+          const roleColor = ROLE_COLORS[item.role] || {
+            bg: "#F3F4F6",
+            text: "#6B7280",
+          };
+          const statusColor = STATUS_COLORS[item.status] || {
+            bg: "#F3F4F6",
+            text: "#6B7280",
+          };
           return (
             <View style={styles.userCard}>
               <View style={styles.userAvatar}>
@@ -159,19 +166,35 @@ export default function AdminUsersScreen() {
                     {item.firstName} {item.lastName}
                   </Text>
                   {item.verified && (
-                    <Ionicons name="checkmark-circle" size={14} color="#10B981" />
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={14}
+                      color="#10B981"
+                    />
                   )}
                 </View>
                 <Text style={styles.userEmail}>{item.email}</Text>
                 <Text style={styles.userMeta}>@{item.username}</Text>
                 <View style={styles.badges}>
-                  <View style={[styles.roleBadge, { backgroundColor: roleColor.bg }]}>
+                  <View
+                    style={[
+                      styles.roleBadge,
+                      { backgroundColor: roleColor.bg },
+                    ]}
+                  >
                     <Text style={[styles.badgeText, { color: roleColor.text }]}>
                       {item.role}
                     </Text>
                   </View>
-                  <View style={[styles.statusBadge, { backgroundColor: statusColor.bg }]}>
-                    <Text style={[styles.badgeText, { color: statusColor.text }]}>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: statusColor.bg },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.badgeText, { color: statusColor.text }]}
+                    >
                       {item.status}
                     </Text>
                   </View>
@@ -182,7 +205,10 @@ export default function AdminUsersScreen() {
                   <TouchableOpacity
                     style={styles.actionButton}
                     onPress={() =>
-                      handleSuspend(item.id, `${item.firstName} ${item.lastName}`)
+                      handleSuspend(
+                        item.id,
+                        `${item.firstName} ${item.lastName}`,
+                      )
                     }
                   >
                     <Ionicons name="pause-circle" size={20} color="#D97706" />
@@ -192,10 +218,17 @@ export default function AdminUsersScreen() {
                   <TouchableOpacity
                     style={styles.actionButton}
                     onPress={() =>
-                      handleReactivate(item.id, `${item.firstName} ${item.lastName}`)
+                      handleReactivate(
+                        item.id,
+                        `${item.firstName} ${item.lastName}`,
+                      )
                     }
                   >
-                    <Ionicons name="checkmark-circle" size={20} color="#10B981" />
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={20}
+                      color="#10B981"
+                    />
                   </TouchableOpacity>
                 )}
               </View>
