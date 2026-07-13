@@ -4,26 +4,19 @@ import { userService } from "./users";
 
 class MarketplaceApi {
   async getAllSellers(): Promise<any[]> {
-    // Try fetching users with seller role
-    const resp = await userService.getUsers({ role: "seller", page_size: 100 });
+    const resp = await apiClient.get<any>("/stores/applications/", {
+      params: { status: "approved", page_size: 200 },
+    });
+    if (Array.isArray(resp)) return resp;
     return resp?.results || [];
   }
 
   async getFeaturedSellers(limit = 4): Promise<any[]> {
-    // Best-effort: fetch sellers and return first `limit`
     const sellers = await this.getAllSellers();
     return sellers.slice(0, limit);
   }
 
   async getSeller(sellerId: string | number): Promise<any | null> {
-    // Try numeric id first
-    try {
-      const id = Number(sellerId);
-      if (!Number.isNaN(id)) return await userService.getUser(id);
-    } catch (e) {
-      // ignore
-    }
-    // Fallback: search by string identifier via users list
     const sellers = await this.getAllSellers();
     return sellers.find((s) => String(s.id) === String(sellerId)) || null;
   }
@@ -33,18 +26,19 @@ class MarketplaceApi {
     return (
       sellers.find(
         (s) =>
-          String(s.user) === String(userId) ||
-          String(s.userId) === String(userId),
+          String(s.owner) === String(userId) ||
+          String(s.owner?.id) === String(userId),
       ) || null
     );
   }
 
   async getSellerProducts(sellerId: string | number): Promise<any[]> {
-    const resp = await productService.getProducts({
-      seller: sellerId,
-      page_size: 200,
+    const resp = await productService.getProducts({ page_size: 200 });
+    const sellerIdValue = String(sellerId);
+    return (resp?.results || []).filter((product: any) => {
+      const productStoreId = String(product.store?.id ?? product.store ?? "");
+      return productStoreId === sellerIdValue;
     });
-    return resp?.results || [];
   }
 
   async getAllProducts(): Promise<any[]> {
@@ -65,72 +59,76 @@ class MarketplaceApi {
   }
 
   async getSellerOrders(sellerId: string | number): Promise<any[]> {
-    const resp = await apiClient.get("/orders/", {
-      params: { seller: sellerId, page_size: 200 },
+    const resp = await apiClient.get<any>("/orders/", {
+      params: { page_size: 200 },
     });
-    return resp?.results || [];
+    const sellerIdValue = String(sellerId);
+    if (Array.isArray(resp)) {
+      return resp.filter((order: any) => {
+        const orderSellerId = String(order.store?.id ?? order.store ?? "");
+        return orderSellerId === sellerIdValue;
+      });
+    }
+    return (resp?.results || []).filter((order: any) => {
+      const orderSellerId = String(order.store?.id ?? order.store ?? "");
+      return orderSellerId === sellerIdValue;
+    });
   }
 
   async updateOrderStatus(
     orderId: string | number,
     status: string,
   ): Promise<any> {
-    return apiClient.post(`/orders/${orderId}/set_status/`, { status });
+    return apiClient.patch(`/orders/${orderId}/`, { status });
   }
 
   // Merchant applications
   async submitApplication(data: any): Promise<any> {
-    return apiClient.post("/merchant-applications/", data);
+    return apiClient.post("/stores/become/", data);
   }
 
   async getPendingApplications(): Promise<any[]> {
-    const resp = await apiClient.get("/merchant-applications/", {
+    const resp = await apiClient.get<any>("/stores/applications/", {
       params: { status: "pending", page_size: 200 },
     });
+    if (Array.isArray(resp)) return resp;
     return resp?.results || [];
   }
 
   async getApplications(): Promise<any[]> {
-    const resp = await apiClient.get("/merchant-applications/", {
+    const resp = await apiClient.get<any>("/stores/applications/", {
       params: { page_size: 200 },
     });
+    if (Array.isArray(resp)) return resp;
     return resp?.results || [];
   }
 
   async approveApplication(applicationId: string | number): Promise<any> {
-    return apiClient.post(`/merchant-applications/${applicationId}/approve/`);
+    return apiClient.post(`/stores/${applicationId}/approve/`);
   }
 
   async rejectApplication(applicationId: string | number): Promise<any> {
-    return apiClient.post(`/merchant-applications/${applicationId}/reject/`);
+    return apiClient.post(`/stores/${applicationId}/reject/`);
   }
 
   async suspendSeller(sellerId: string | number): Promise<any> {
-    return apiClient.post(`/sellers/${sellerId}/suspend/`);
+    return userService.suspendUser(Number(sellerId));
   }
 
   async updateStoreSettings(
     sellerId: string | number,
     data: any,
   ): Promise<any> {
-    // Attempt seller patch endpoint
-    try {
-      return await apiClient.patch(`/sellers/${sellerId}/`, data);
-    } catch (e) {
-      // Fallback to merchant application or profile update
-      return await apiClient.patch(`/profiles/${sellerId}/`, data).catch(() => {
-        throw e;
-      });
-    }
+    return apiClient.patch("/stores/me/", data);
   }
 
   // Admin
   async getPlatformAnalytics(): Promise<any> {
-    return apiClient.get("/admin/analytics/");
+    return apiClient.get("/dashboard/summary/");
   }
 
   async getRevenueChart(): Promise<any[]> {
-    return apiClient.get("/admin/revenue-chart/");
+    return apiClient.get("/dashboard/revenue-overview/");
   }
 
   async removeProduct(productId: string | number): Promise<void> {

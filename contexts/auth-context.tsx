@@ -1,5 +1,7 @@
 "use client";
 
+import { authService } from "@/services/api/auth";
+import { userService } from "@/services/api/users";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type React from "react";
 import { createContext, useContext, useEffect, useState } from "react";
@@ -37,8 +39,17 @@ interface RegisterData {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const USERS_KEY = "@ecommerce_users";
 const CURRENT_USER_KEY = "@ecommerce_current_user";
+
+function normalizeUser(raw: any): User {
+  return {
+    id: raw?.id?.toString() ?? "",
+    email: raw?.email ?? "",
+    username: raw?.username ?? raw?.userName ?? "",
+    firstName: raw?.first_name ?? raw?.firstName ?? "",
+    lastName: raw?.last_name ?? raw?.lastName ?? "",
+  };
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -48,16 +59,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const userData = await AsyncStorage.getItem(CURRENT_USER_KEY);
       if (userData) {
-        const raw = JSON.parse(userData);
-        // normalize backend (snake_case) user to the camelCase shape used in the app
-        const normalized: User = {
-          id: raw.id?.toString() ?? (raw.id as string),
-          email: raw.email,
-          username: raw.username ?? raw.userName ?? "",
-          firstName: raw.first_name ?? raw.firstName ?? "",
-          lastName: raw.last_name ?? raw.lastName ?? "",
-        };
+        setUser(normalizeUser(JSON.parse(userData)));
+      }
 
+      const accessToken = await AsyncStorage.getItem("access_token");
+      if (accessToken && !userData) {
+        const remoteUser = await userService.getCurrentUser();
+        const normalized = normalizeUser(remoteUser);
+        await AsyncStorage.setItem(
+          CURRENT_USER_KEY,
+          JSON.stringify(normalized),
+        );
         setUser(normalized);
       }
     } catch (error) {
@@ -77,77 +89,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = async (email: string, password: string) => {
     try {
-      const usersData = await AsyncStorage.getItem(USERS_KEY);
-      const users: (User & { password: string })[] = usersData
-        ? JSON.parse(usersData)
-        : [];
+      const response = await authService.login({ email, password });
+      const normalizedUser = normalizeUser(response.user);
 
-      const foundUser = users.find(
-        (u) => u.email === email && u.password === password,
+      await AsyncStorage.setItem("access_token", response.access);
+      await AsyncStorage.setItem("refresh_token", response.refresh);
+      await AsyncStorage.setItem(
+        CURRENT_USER_KEY,
+        JSON.stringify(normalizedUser),
       );
+      setUser(normalizedUser);
 
-      if (foundUser) {
-        const { password: _, ...userWithoutPassword } = foundUser;
-        await AsyncStorage.setItem(
-          CURRENT_USER_KEY,
-          JSON.stringify(userWithoutPassword),
-        );
-        setUser(userWithoutPassword);
-        return { success: true };
-      }
-
-      return { success: false, error: "Invalid email or password" };
-    } catch (error) {
-      return { success: false, error: "Login failed. Please try again." };
+      return { success: true };
+    } catch (error: any) {
+      return {
+        success: false,
+        error:
+          error?.message ||
+          error?.data?.detail ||
+          "Login failed. Please try again.",
+      };
     }
   };
 
   const register = async (data: RegisterData) => {
     try {
-      const usersData = await AsyncStorage.getItem(USERS_KEY);
-      const users: (User & { password: string })[] = usersData
-        ? JSON.parse(usersData)
-        : [];
+      const response = await authService.register(data);
+      const normalizedUser = normalizeUser(response.user);
 
-      // Check if user already exists
-      if (users.some((u) => u.email === data.email)) {
-        return { success: false, error: "Email already registered" };
-      }
-
-      if (users.some((u) => u.username === data.username)) {
-        return { success: false, error: "Username already taken" };
-      }
-
-      const newUser = {
-        id: Date.now().toString(),
-        email: data.email,
-        username: data.username,
-        firstName: data.first_name,
-        lastName: data.last_name,
-        password: data.password,
-      };
-
-      users.push(newUser);
-      await AsyncStorage.setItem(USERS_KEY, JSON.stringify(users));
-
-      const { password: _, ...userWithoutPassword } = newUser;
+      await AsyncStorage.setItem("access_token", response.access);
+      await AsyncStorage.setItem("refresh_token", response.refresh);
       await AsyncStorage.setItem(
         CURRENT_USER_KEY,
-        JSON.stringify(userWithoutPassword),
+        JSON.stringify(normalizedUser),
       );
-      setUser(userWithoutPassword);
+      setUser(normalizedUser);
 
       return { success: true };
-    } catch (error) {
+    } catch (error: any) {
       return {
         success: false,
-        error: "Registration failed. Please try again.",
+        error:
+          error?.message ||
+          error?.data?.detail ||
+          "Registration failed. Please try again.",
       };
     }
   };
 
   const logout = async () => {
     try {
+      await authService.logout().catch(() => undefined);
       await AsyncStorage.multiRemove([
         CURRENT_USER_KEY,
         "access_token",
