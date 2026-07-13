@@ -1,6 +1,7 @@
 // Use .js extensions for ESM runtime resolution when running via ts-node
-import { delay } from "../data/mock/marketplace-data.js";
 import { marketplaceApi } from "../services/api/marketplace";
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function runSimulation() {
   console.log("Starting merchant flow simulation...");

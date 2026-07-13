@@ -2,7 +2,7 @@
 require("ts-node/register");
 
 const { marketplaceApi } = require("../services/api/marketplace");
-const { delay } = require("../data/mock/marketplace-data");
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function runSimulation() {
   console.log("Starting merchant flow simulation (runner)...");
