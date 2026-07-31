@@ -1,7 +1,6 @@
 "use client";
 
-import { SharedHeader } from "@/components/shared-header";
-import { toast } from "@/components/ui/use-toast";
+import { AppHeader } from "@/components/app-header";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useState } from "react";
@@ -37,14 +36,6 @@ export default function CustomPCBuilder() {
       await AsyncStorage.setItem("@notify_emails", JSON.stringify(list));
       setEmail("");
       setShowInput(false);
-      try {
-        toast({
-          title: "Thanks!",
-          description: "You will be notified when the builder is live.",
-        });
-      } catch {
-        // fallback; toast failed silently
-      }
       Alert.alert(
         "Thanks!",
         "You'll be notified when the custom PC builder goes live.",
@@ -56,15 +47,10 @@ export default function CustomPCBuilder() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <SharedHeader
-        title="Build Your PC"
-        showSearch={false}
-        showSearchIcon={false}
-        headerColor="#4F46E5"
-      />
+      <AppHeader />
 
       <View style={styles.content}>
-        <Ionicons name="construct" size={72} color="#FF6B6B" />
+        <Ionicons name="construct" size={72} color="rgb(29, 178, 192)" />
         <Text style={styles.title}>Custom PC Builder — Coming Soon</Text>
         <Text style={styles.subtitle}>
           We&apos;re working on an intuitive custom PC builder. Check back soon
@@ -112,7 +98,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#007bff",
+    color: "rgb(11, 119, 176)",
     marginTop: 12,
     textAlign: "center",
   },
@@ -124,7 +110,7 @@ const styles = StyleSheet.create({
   },
   notifyButton: {
     marginTop: 20,
-    backgroundColor: "#007bff",
+    backgroundColor: "rgb(29, 178, 192)",
     paddingVertical: 12,
     paddingHorizontal: 28,
     borderRadius: 12,
@@ -140,7 +126,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#007bff",
+    borderColor: "rgb(11, 119, 176)",
     marginBottom: 12,
   },
 });

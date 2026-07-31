@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
@@ -133,9 +134,6 @@ export const createOrder = createAsyncThunk(
         return rejectWithValue("User not authenticated");
       }
 
-      // Log the incoming data for debugging
-      console.log("Creating order with data:", JSON.stringify(data, null, 2));
-
       const orderData = {
         items: data.items,
         shipping_address: data.shipping_address,
@@ -143,10 +141,7 @@ export const createOrder = createAsyncThunk(
         payment_method: data.payment_method,
       };
 
-      console.log(
-        "Sending orderData to API:",
-        JSON.stringify(orderData, null, 2),
-      );
+      logger.debug("[OrdersSlice] Creating order");
 
       const order = await apiClient.post<Order>("/orders/", orderData);
       return order;

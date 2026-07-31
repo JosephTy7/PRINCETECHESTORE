@@ -21,7 +21,7 @@ const PAYMENT_METHODS = [
     name: "Visa Card",
     detail: "Coming Soon",
     icon: "card-outline",
-    color: "#1A73E8",
+    color: "rgb(11, 119, 176)",
     available: false,
   },
   {
@@ -30,7 +30,7 @@ const PAYMENT_METHODS = [
     name: "MTN Mobile Money",
     detail: "Available",
     icon: "phone-portrait-outline",
-    color: "#FFB81C",
+    color: "rgb(29, 178, 192)",
     available: true,
   },
   {
@@ -39,7 +39,7 @@ const PAYMENT_METHODS = [
     name: "Airtel Money",
     detail: "Available",
     icon: "phone-portrait-outline",
-    color: "#FF0000",
+    color: "rgb(29, 178, 192)",
     available: true,
   },
   {
@@ -48,7 +48,7 @@ const PAYMENT_METHODS = [
     name: "Bank Account",
     detail: "Coming Soon",
     icon: "business-outline",
-    color: "#2196F3",
+    color: "rgb(11, 119, 176)",
     available: false,
   },
   {
@@ -57,7 +57,7 @@ const PAYMENT_METHODS = [
     name: "Pay on Delivery",
     detail: "Available",
     icon: "cash-outline",
-    color: "#4CAF50",
+    color: "rgb(29, 178, 192)",
     available: true,
   },
 ];
@@ -86,7 +86,7 @@ export default function PaymentMethodsScreen() {
                   name: `${provider} (${number})`,
                   detail: "Added",
                   icon: "phone-portrait-outline",
-                  color: "#FFB81C",
+                  color: "rgb(29, 178, 192)",
                   available: true,
                 },
               ]);
@@ -150,7 +150,6 @@ export default function PaymentMethodsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      {/* Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#000" />
@@ -163,12 +162,11 @@ export default function PaymentMethodsScreen() {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* Saved Payment Methods */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Your Payment Methods</Text>
             <TouchableOpacity onPress={handleAddPaymentMethod}>
-              <Ionicons name="add-circle" size={24} color="#2196F3" />
+              <Ionicons name="add-circle" size={24} color="rgb(29, 178, 192)" />
             </TouchableOpacity>
           </View>
 
@@ -228,13 +226,12 @@ export default function PaymentMethodsScreen() {
           ))}
         </View>
 
-        {/* Payment Methods Info */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Accepted Payment Methods</Text>
 
           <View style={styles.infoCard}>
             <View style={styles.infoIcon}>
-              <Ionicons name="card" size={24} color="#1A73E8" />
+              <Ionicons name="card" size={24} color="rgb(29, 178, 192)" />
             </View>
             <View style={styles.infoContent}>
               <Text style={styles.infoTitle}>Credit & Debit Cards</Text>
@@ -246,7 +243,7 @@ export default function PaymentMethodsScreen() {
 
           <View style={styles.infoCard}>
             <View style={styles.infoIcon}>
-              <Ionicons name="phone-portrait" size={24} color="#FFB81C" />
+              <Ionicons name="phone-portrait" size={24} color="rgb(29, 178, 192)" />
             </View>
             <View style={styles.infoContent}>
               <Text style={styles.infoTitle}>Mobile Money</Text>
@@ -258,7 +255,7 @@ export default function PaymentMethodsScreen() {
 
           <View style={styles.infoCard}>
             <View style={styles.infoIcon}>
-              <Ionicons name="cash" size={24} color="#4CAF50" />
+              <Ionicons name="cash" size={24} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.infoContent}>
               <Text style={styles.infoTitle}>Cash on Delivery</Text>
@@ -268,7 +265,7 @@ export default function PaymentMethodsScreen() {
 
           <View style={styles.infoCard}>
             <View style={styles.infoIcon}>
-              <Ionicons name="business" size={24} color="#2196F3" />
+              <Ionicons name="business" size={24} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.infoContent}>
               <Text style={styles.infoTitle}>Bank Transfer</Text>
@@ -277,7 +274,6 @@ export default function PaymentMethodsScreen() {
           </View>
         </View>
 
-        {/* Security Info */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Payment Security</Text>
           <Text style={styles.securityText}>

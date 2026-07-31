@@ -7,7 +7,6 @@ export default function Page() {
   const router = useRouter()
 
   useEffect(() => {
-    // Redirect to the main app entry point
     router.replace("/")
   }, [router])
 
@@ -19,11 +18,23 @@ export default function Page() {
         alignItems: "center",
         height: "100vh",
         fontFamily: "system-ui, -apple-system, sans-serif",
+        backgroundColor: "#fff",
       }}
     >
       <div style={{ textAlign: "center" }}>
-        <h1>E-Commerce Zambia</h1>
-        <p>Loading...</p>
+        <div
+          style={{
+            width: 32,
+            height: 32,
+            border: "3px solid #E5E7EB",
+            borderTopColor: "rgb(29, 178, 192)",
+            borderRadius: "50%",
+            animation: "spin 0.8s linear infinite",
+            margin: "0 auto 16px",
+          }}
+        />
+        <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+        <p style={{ color: "#6B7280", fontSize: 14, margin: 0 }}>Loading...</p>
       </div>
     </div>
   )

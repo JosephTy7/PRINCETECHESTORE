@@ -1,45 +1,57 @@
-import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { Image, StyleSheet, Text, TouchableOpacity } from "react-native";
 
 interface BrandTagProps {
   name: string;
   onPress: (name: string) => void;
 }
 
+const LOGOS: Record<string, any> = {
+  HP: require("../assets/images/hp.png"),
+  Lenovo: require("../assets/images/lenovo.png"),
+  Dell: require("../assets/images/dell.png"),
+  ASUS: require("../assets/images/asus.png"),
+  Acer: require("../assets/images/acer.png"),
+};
+
 export function BrandTag({ name, onPress }: BrandTagProps) {
+  const logo = LOGOS[name];
+
   return (
     <TouchableOpacity
       style={styles.container}
       onPress={() => onPress(name)}
       activeOpacity={0.7}
     >
-      <Text style={styles.text}>{name}</Text>
+      {logo ? (
+        <Image source={logo} style={styles.logo} resizeMode="contain" />
+      ) : (
+        <Text style={styles.fallback}>{name.charAt(0)}</Text>
+      )}
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    marginRight: 12,
-    marginBottom: 8,
-    borderRadius: 12,
-    overflow: "hidden",
-    backgroundColor: "#1a1a1a",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minWidth: 90,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.12)",
+    alignItems: "center",
+    marginRight: 20,
+    width: 48,
   },
-  text: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#ffffff",
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 6,
+  },
+  fallback: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgb(29, 178, 192)",
+    color: "#fff",
+    fontSize: 20,
+    fontWeight: "700",
     textAlign: "center",
-    letterSpacing: 0.3,
+    lineHeight: 48,
+    overflow: "hidden",
   },
 });

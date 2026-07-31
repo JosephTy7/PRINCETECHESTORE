@@ -1,5 +1,6 @@
 "use client";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchOrderById } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
@@ -38,9 +39,9 @@ export default function OrderTrackingScreen() {
 
   if (loading) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>Loading order...</Text>
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
+        <PageSkeleton />
+      </SafeAreaView>
     );
   }
 
@@ -76,7 +77,6 @@ export default function OrderTrackingScreen() {
       </View>
       <ScrollView>
         <View style={styles.content}>
-          {/* Order Header */}
           <View style={styles.header}>
             <Text style={styles.orderId}>Order #{order.id}</Text>
             <Text style={styles.orderDate}>
@@ -84,7 +84,6 @@ export default function OrderTrackingScreen() {
             </Text>
           </View>
 
-          {/* Tracking Progress */}
           <View style={styles.trackingContainer}>
             {STATUS_STEPS.map((step, index) => {
               const isCompleted = index <= currentStepIndex;
@@ -133,7 +132,6 @@ export default function OrderTrackingScreen() {
             })}
           </View>
 
-          {/* Order Details */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Order Details</Text>
 
@@ -175,7 +173,6 @@ export default function OrderTrackingScreen() {
             </View>
           </View>
 
-          {/* Delivery Information */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Delivery Information</Text>
             <View style={styles.infoRow}>
@@ -192,7 +189,6 @@ export default function OrderTrackingScreen() {
             )}
           </View>
 
-          {/* Actions */}
           <TouchableOpacity
             style={styles.button}
             onPress={() => router.push("/(tabs)")}

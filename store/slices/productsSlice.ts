@@ -120,7 +120,6 @@ function mapApiProductToProduct(api: any): Product {
   };
 }
 
-// Get all products
 export const fetchProducts = createAsyncThunk(
   "products/fetchProducts",
   async (params: any, thunkAPI) => {
@@ -134,7 +133,6 @@ export const fetchProducts = createAsyncThunk(
   },
 );
 
-// Get single product
 export const fetchProductById = createAsyncThunk(
   "products/fetchProductById",
   async (id: number, { rejectWithValue }) => {
@@ -147,7 +145,6 @@ export const fetchProductById = createAsyncThunk(
   },
 );
 
-// Create product
 export const createProduct = createAsyncThunk(
   "products/createProduct",
   async (
@@ -170,7 +167,6 @@ export const createProduct = createAsyncThunk(
   },
 );
 
-// Update product
 export const updateProduct = createAsyncThunk(
   "products/updateProduct",
   async (
@@ -186,7 +182,6 @@ export const updateProduct = createAsyncThunk(
   },
 );
 
-// Delete product
 export const deleteProduct = createAsyncThunk(
   "products/deleteProduct",
   async (id: number, { rejectWithValue }) => {
@@ -199,7 +194,6 @@ export const deleteProduct = createAsyncThunk(
   },
 );
 
-// Get product reviews
 export const fetchProductReviews = createAsyncThunk(
   "products/fetchReviews",
   async (productId: any, thunkAPI) => {
@@ -217,7 +211,6 @@ export const fetchProductReviews = createAsyncThunk(
   },
 );
 
-// Create review
 export const createReview = createAsyncThunk(
   "products/createReview",
   async (
@@ -233,7 +226,6 @@ export const createReview = createAsyncThunk(
   },
 );
 
-// Get product comments
 export const fetchProductComments = createAsyncThunk(
   "products/fetchComments",
   async (productId: any, thunkAPI) => {
@@ -251,7 +243,6 @@ export const fetchProductComments = createAsyncThunk(
   },
 );
 
-// Create comment
 export const createComment = createAsyncThunk(
   "products/createComment",
   async (data: { product: number; text: string }, { rejectWithValue }) => {
@@ -276,8 +267,6 @@ const productsSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // Fetch products
-    // Fetch products - normalize backend shape into frontend Product
     builder
       .addCase(fetchProducts.pending, (state) => {
         state.loading = true;
@@ -296,8 +285,6 @@ const productsSlice = createSlice({
         state.error = action.payload as string;
       });
 
-    // Fetch product by ID
-    // Fetch product by ID - normalize single object
     builder
       .addCase(fetchProductById.pending, (state) => {
         state.loading = true;

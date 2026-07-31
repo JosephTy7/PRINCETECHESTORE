@@ -1,8 +1,8 @@
 import { formatPrice } from "@/lib/utils";
 import { ViewHistoryItem } from "@/store/slices/viewHistorySlice";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import {
-    Image,
     ScrollView,
     StyleSheet,
     Text,
@@ -51,7 +51,9 @@ export function ViewHistorySection({
               <Image
                 source={{ uri: item.image }}
                 style={styles.image}
-                resizeMode="cover"
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                recyclingKey={`view-history-${item.id}`}
               />
             )}
             <Text style={styles.productName} numberOfLines={2}>
@@ -73,21 +75,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#FFE0B2",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
     marginHorizontal: 16,
-    borderRadius: 8,
     marginBottom: 12,
   },
   title: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#E65100",
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#111827",
+    letterSpacing: -0.2,
   },
   clearAll: {
     fontSize: 13,
-    color: "#E65100",
+    color: "#6B7280",
     fontWeight: "500",
   },
   scrollContent: {

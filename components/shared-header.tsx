@@ -1,105 +1,45 @@
 "use client";
 
-import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAppSelector } from "@/store/hooks";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
-interface SharedHeaderProps {
-  title?: string;
-  showSearch?: boolean;
-  onSearchChange?: (text: string) => void;
-  searchValue?: string;
-  headerColor?: string;
-  showSearchIcon?: boolean;
-  onSearchIconPress?: () => void;
-  onSearchClose?: () => void;
-}
-
-export function SharedHeader({
-  title,
-  showSearch = true,
-  onSearchChange,
-  searchValue = "",
-  headerColor,
-  showSearchIcon,
-  onSearchIconPress,
-  onSearchClose,
-}: SharedHeaderProps) {
+export function SharedHeader() {
   const cart = useAppSelector((s) => s.cart.cart);
   const totalItems = cart
     ? cart.items.reduce((sum, item) => sum + item.quantity, 0)
     : 0;
 
-  // always call hooks in same order to satisfy lint rules
-  const themeBackground = useThemeColor({}, "background");
-  const textColor = useThemeColor({}, "text");
-  const iconColor = useThemeColor({}, "icon");
-
-  const backgroundColor = headerColor || themeBackground;
-  const effectiveTextColor = headerColor ? "#fff" : textColor;
-  const effectiveIconColor = headerColor ? "#fff" : iconColor;
-
   return (
-    <View style={[styles.header, { backgroundColor }]}>
-      {/* Title or Search */}
-      {showSearch ? (
-        <View style={styles.searchContainer}>
-          <Ionicons
-            name="search"
-            size={20}
-            color="#666"
-            style={styles.searchIcon}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search products..."
-            value={searchValue}
-            onChangeText={onSearchChange}
-            autoFocus={showSearch}
-            placeholderTextColor="#999"
-          />
-          {onSearchClose && (
-            <TouchableOpacity
-              onPress={onSearchClose}
-              style={styles.closeButton}
-            >
-              <Ionicons name="close" size={20} color="#666" />
-            </TouchableOpacity>
-          )}
-        </View>
-      ) : (
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: effectiveTextColor }]}>
-            {title}
-          </Text>
-          {showSearchIcon ? (
-            <TouchableOpacity onPress={onSearchIconPress}>
-              <Ionicons name="search" size={20} color={effectiveIconColor} />
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity onPress={() => router.push("/explore")}>
-              <Ionicons name="search" size={20} color={effectiveIconColor} />
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
+    <View style={styles.header}>
+      <TouchableOpacity
+        style={styles.logoContainer}
+        onPress={() => router.replace("/(tabs)")}
+      >
+        <Image
+          source={require("../assets/images/logo.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+      </TouchableOpacity>
 
       <TouchableOpacity
-        style={styles.cartButton}
+        style={styles.iconButton}
         onPress={() => router.push("/cart")}
       >
-        <Ionicons name="cart-outline" size={24} color={effectiveIconColor} />
+        <Ionicons name="cart-outline" size={22} color="#333" />
         {totalItems > 0 && (
           <View style={styles.cartBadge}>
-            <Text style={styles.cartBadgeText}>{totalItems}</Text>
+            <Text style={styles.cartBadgeText}>
+              {totalItems > 99 ? "99+" : totalItems}
+            </Text>
           </View>
         )}
       </TouchableOpacity>
@@ -111,66 +51,38 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
-    gap: 12,
-  },
-  searchContainer: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f5f5f5",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-  },
-  searchIcon: {
-    marginRight: 8,
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: "#000",
-  },
-  closeButton: {
-    padding: 4,
-    marginLeft: 4,
-  },
-  title: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#000",
-    textAlign: "left",
-  },
-  titleRow: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: "#fff",
   },
-  cartButton: {
+  logoContainer: {
+    paddingLeft: 4,
+    paddingVertical: 4,
+  },
+  logo: {
+    width: 130,
+    height: 34,
+  },
+  iconButton: {
     position: "relative",
-    padding: 8,
+    padding: 6,
   },
   cartBadge: {
     position: "absolute",
-    top: 4,
-    right: 4,
-    backgroundColor: "#ff0000",
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
+    top: 0,
+    right: 0,
+    backgroundColor: "rgb(29, 178, 192)",
+    borderRadius: 9,
+    minWidth: 16,
+    height: 16,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 3,
   },
   cartBadgeText: {
     color: "#fff",
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "bold",
   },
 });

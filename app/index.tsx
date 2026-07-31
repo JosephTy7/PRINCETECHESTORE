@@ -1,5 +1,6 @@
 "use client"
 
+import { logger } from "@/lib/logger"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { router } from "expo-router"
 import { useEffect, useState } from "react"
@@ -27,7 +28,7 @@ export default function Index() {
         router.push("/(tabs)")
       }
     } catch (error) {
-      console.error("Error checking onboarding status:", error)
+      logger.error("Error checking onboarding status:", error)
       router.push("/(tabs)")
     } finally {
       setIsChecking(false)
@@ -36,7 +37,7 @@ export default function Index() {
 
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color="#4F46E5" />
+      <ActivityIndicator size="large" color="rgb(29, 178, 192)" />
     </View>
   )
 }

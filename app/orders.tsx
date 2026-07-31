@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@/contexts/auth-context";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchOrders } from "@/store/slices/ordersSlice";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,10 +19,10 @@ import {
 } from "react-native-safe-area-context";
 
 const STATUS_COLORS = {
-  pending: "#FFB800",
-  processing: "#2196F3",
-  shipped: "#9C27B0",
-  delivered: "#4CAF50",
+  pending: "rgb(29, 178, 192)",
+  processing: "rgb(29, 178, 192)",
+  shipped: "rgb(29, 178, 192)",
+  delivered: "rgb(29, 178, 192)",
 };
 
 const STATUS_LABELS = {
@@ -33,15 +33,12 @@ const STATUS_LABELS = {
 };
 
 export default function OrdersScreen() {
-  const { user: ctxUser } = useAuth();
-  const reduxUser = useAppSelector((s) => s.auth.user);
+  const user = useAppSelector((s) => s.auth.user);
   const dispatch = useAppDispatch();
   const orders = useAppSelector((s) => s.orders.orders);
   const loading = useAppSelector((s) => s.orders.loading);
   const error = useAppSelector((s) => s.orders.error);
   const insets = useSafeAreaInsets();
-  // Use Redux user if available, otherwise fall back to context user
-  const user = reduxUser || ctxUser;
 
   useEffect(() => {
     if (user) {
@@ -78,10 +75,7 @@ export default function OrdersScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-        <View style={styles.emptyContainer}>
-          <Ionicons name="receipt-outline" size={80} color="#ccc" />
-          <Text style={styles.emptyTitle}>Loading orders...</Text>
-        </View>
+        <PageSkeleton />
       </SafeAreaView>
     );
   }
@@ -272,7 +266,7 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowRadius: 3,
   },
   orderHeader: {
     flexDirection: "row",

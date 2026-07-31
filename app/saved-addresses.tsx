@@ -76,7 +76,6 @@ export default function SavedAddressesScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      {/* Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#000" />
@@ -89,7 +88,6 @@ export default function SavedAddressesScreen() {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* Add Address Button */}
         <TouchableOpacity
           style={styles.addAddressButton}
           onPress={handleAddAddress}
@@ -262,7 +260,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    backgroundColor: "#E8F5E9",
+    backgroundColor: "#f0f0f0",
     borderRadius: 12,
   },
   defaultText: {

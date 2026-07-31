@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@/contexts/auth-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { register } from "@/store/slices/authSlice";
 import { Ionicons } from "@expo/vector-icons";
@@ -29,7 +28,6 @@ export default function RegisterScreen() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const dispatch = useAppDispatch();
   const { loading: isLoading } = useAppSelector((s) => s.auth);
-  const { register: contextRegister } = useAuth();
 
   const usernameValid = username.trim().length > 0 && !username.includes(" ");
   const emailValid = /^\S+@\S+\.\S+$/.test(email);
@@ -65,7 +63,6 @@ export default function RegisterScreen() {
     }
 
     try {
-      // Register with API first
       await dispatch(
         register({
           username,
@@ -76,22 +73,6 @@ export default function RegisterScreen() {
           password2: confirmPassword,
         }),
       ).unwrap();
-
-      // Also register locally for context auth fallback
-      try {
-        await contextRegister({
-          username,
-          email,
-          first_name: firstName,
-          last_name: lastName,
-          password,
-          password2: confirmPassword,
-        });
-      } catch (contextError) {
-        // Context registration failed, but API registration succeeded
-        // This is not critical, user can still login with API
-        console.warn("Context registration failed:", contextError);
-      }
 
       router.replace("/(tabs)");
     } catch (err: any) {
@@ -123,7 +104,7 @@ export default function RegisterScreen() {
               <Ionicons
                 name={usernameValid ? "checkmark-circle" : "ellipse-outline"}
                 size={18}
-                color={usernameValid ? "#10B981" : "#BBB"}
+                color={usernameValid ? "rgb(29, 178, 192)" : "#BBB"}
               />
               <Text
                 style={[
@@ -138,7 +119,7 @@ export default function RegisterScreen() {
               <Ionicons
                 name={emailValid ? "checkmark-circle" : "ellipse-outline"}
                 size={18}
-                color={emailValid ? "#10B981" : "#BBB"}
+                color={emailValid ? "rgb(29, 178, 192)" : "#BBB"}
               />
               <Text
                 style={[
@@ -153,7 +134,7 @@ export default function RegisterScreen() {
               <Ionicons
                 name={passwordValid ? "checkmark-circle" : "ellipse-outline"}
                 size={18}
-                color={passwordValid ? "#10B981" : "#BBB"}
+                color={passwordValid ? "rgb(29, 178, 192)" : "#BBB"}
               />
               <Text
                 style={[
@@ -168,7 +149,7 @@ export default function RegisterScreen() {
               <Ionicons
                 name={passwordsMatch ? "checkmark-circle" : "ellipse-outline"}
                 size={18}
-                color={passwordsMatch ? "#10B981" : "#BBB"}
+                color={passwordsMatch ? "rgb(29, 178, 192)" : "#BBB"}
               />
               <Text
                 style={[
@@ -412,7 +393,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   instructionDone: {
-    color: "#10B981",
+    color: "rgb(29, 178, 192)",
   },
   passwordRow: {
     flexDirection: "row",

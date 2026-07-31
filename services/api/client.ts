@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios, { AxiosError, AxiosInstance } from "axios";
 import Constants from "expo-constants";
@@ -13,7 +14,7 @@ const DEFAULT_LOCAL = "https://princetechinn.com/api/test/v1/";
 
 const API_BASE_URL = envUrl || expoExtraUrl || DEFAULT_LOCAL;
 
-console.log("[ApiClient] Using API base URL:", API_BASE_URL);
+logger.log("[ApiClient] Using API base URL:", API_BASE_URL);
 
 interface ApiError {
   message: string;
@@ -44,19 +45,18 @@ class ApiClient {
             config.headers.Authorization = `Bearer ${token}`;
             // also set default for subsequent requests
             this.client.defaults.headers.common.Authorization = `Bearer ${token}`;
-            console.debug(
-              "[ApiClient] Attached access token to request",
+            logger.debug(
+              "[ApiClient] Attached access token to request:",
               config.url,
-              `(token length: ${token.length})`,
             );
           } else {
-            console.warn(
+            logger.warn(
               "[ApiClient] No access token available for request to",
               config.url,
             );
           }
         } catch (error) {
-          console.error("Error retrieving token:", error);
+          logger.error("Error retrieving token:", error);
         }
         return config;
       },
@@ -81,18 +81,18 @@ class ApiClient {
 
               await AsyncStorage.setItem("access_token", response.data.access);
               this.client.defaults.headers.common.Authorization = `Bearer ${response.data.access}`;
-              console.debug("[ApiClient] Token refreshed successfully");
+              logger.debug("[ApiClient] Token refreshed successfully");
 
               return this.client(originalRequest);
             } else {
-              console.warn(
-                "[ApiClient] No refresh token available, clearing auth",
-              );
+            logger.warn(
+              "[ApiClient] No refresh token available, clearing auth",
+            );
               await AsyncStorage.removeItem("access_token");
               await AsyncStorage.removeItem("refresh_token");
             }
           } catch (refreshError) {
-            console.error("[ApiClient] Token refresh failed:", refreshError);
+            logger.error("[ApiClient] Token refresh failed:", refreshError);
             await AsyncStorage.removeItem("access_token");
             await AsyncStorage.removeItem("refresh_token");
           }
@@ -126,7 +126,7 @@ class ApiClient {
     if (error.response) {
       const errorData = error.response.data;
       // Log detailed error for debugging
-      console.error("[ApiClient Error]", {
+      logger.error("[ApiClient Error]", {
         status: error.response.status,
         url: error.config?.url,
         method: error.config?.method,

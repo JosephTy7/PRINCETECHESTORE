@@ -3,6 +3,8 @@ import {
     PaymentInitiateRequest,
     paymentService,
     PaymentVerifyRequest,
+    SwishPaymentRequest,
+    WaitForPaymentOptions,
 } from "@/services/api/payments";
 import { useCallback, useState } from "react";
 
@@ -158,6 +160,38 @@ export function usePaymentCancel() {
   }, []);
 
   return { ...state, cancelPayment };
+}
+
+export function useSwishPayment() {
+  const [state, setState] = useState<PaymentState>({
+    loading: false,
+    error: null,
+    success: false,
+  });
+
+  const initiateSwishPayment = useCallback(async (data: SwishPaymentRequest) => {
+    setState({ loading: true, error: null, success: false });
+    try {
+      const response = await paymentService.initiateSwishPayment(data);
+      setState({ loading: false, error: null, success: true });
+      return response;
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to initiate Swish payment";
+      setState({ loading: false, error: errorMessage, success: false });
+      throw error;
+    }
+  }, []);
+
+  const waitForPayment = useCallback(
+    (paymentId: number, options?: WaitForPaymentOptions) =>
+      paymentService.waitForPayment(paymentId, options),
+    [],
+  );
+
+  return { ...state, initiateSwishPayment, waitForPayment };
 }
 
 export function useAirtelMoneyPayment() {

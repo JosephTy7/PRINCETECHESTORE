@@ -110,12 +110,47 @@ interface PaymentStatusResponse {
   payment_id: number;
   order_id: number;
   amount: number;
-  status: string; // 'pending', 'completed', 'failed', 'cancelled'
+  status: string; // 'pending', 'initiated', 'verified', 'completed', 'failed', 'cancelled'
   payment_method: string;
   transaction_id?: string;
   created_at: string;
   updated_at: string;
   error_message?: string;
+}
+
+interface SwishPaymentRequest {
+  order_id: number;
+  subscriber_number: string; // Zambian international format, e.g. 260978905095
+  flow?: "ussd" | "push";
+  mpin?: string;
+  remark1?: string;
+  // Stable key derived from the order so retries return the existing
+  // payment instead of creating duplicates. Sent as the Idempotency-Key header.
+  idempotencyKey?: string;
+}
+
+interface SwishPaymentResponse {
+  id: number;
+  order: number;
+  amount: string;
+  status: string;
+  payment_method: string;
+  transaction_id?: string;
+  next_step?: string;
+  error_message?: string;
+}
+
+interface WaitForPaymentOptions {
+  timeoutMs?: number;
+  intervalMs?: number;
+  shouldStop?: () => boolean;
+}
+
+interface WaitForPaymentResult {
+  successful: boolean;
+  timedOut?: boolean;
+  stopped?: boolean;
+  payment?: PaymentStatusResponse;
 }
 
 interface OrderPaymentResponse {
@@ -252,6 +287,75 @@ class PaymentService {
   }
 
   /**
+   * Initiate a Swish (mobile money) payment
+   * POST /payments/initiate/
+   *
+   * Idempotency: the request carries an Idempotency-Key header derived from
+   * the order id, so re-initiating for the same order returns the already
+   * created payment instead of a duplicate.
+   */
+  async initiateSwishPayment(
+    data: SwishPaymentRequest,
+  ): Promise<SwishPaymentResponse> {
+    const idempotencyKey =
+      data.idempotencyKey || `swish-order-${data.order_id}`;
+    return apiClient.post(
+      "/payments/initiate/",
+      {
+        order_id: data.order_id,
+        subscriber_number: data.subscriber_number,
+        flow: data.flow || "ussd",
+        mpin: data.mpin || "",
+        remark1: data.remark1 || `Order ${data.order_id}`,
+      },
+      { headers: { "Idempotency-Key": idempotencyKey } },
+    );
+  }
+
+  /**
+   * Poll a payment until it reaches a terminal state or times out.
+   * A timeout does not mean the payment failed - the customer can
+   * re-check the order's payment status later.
+   */
+  async waitForPayment(
+    paymentId: number,
+    options?: WaitForPaymentOptions,
+  ): Promise<WaitForPaymentResult> {
+    const { timeoutMs = 180000, intervalMs = 5000, shouldStop } = options ?? {};
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < timeoutMs) {
+      if (shouldStop && shouldStop()) {
+        return { successful: false, stopped: true };
+      }
+
+      try {
+        const payment = await this.getPaymentStatus(paymentId);
+
+        if (
+          payment.status === "verified" ||
+          payment.status === "completed"
+        ) {
+          return { successful: true, payment };
+        }
+
+        if (
+          payment.status === "failed" ||
+          payment.status === "cancelled"
+        ) {
+          return { successful: false, payment };
+        }
+      } catch {
+        // Transient error - keep polling.
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    }
+
+    return { successful: false, timedOut: true };
+  }
+
+  /**
    * Cancel a pending payment
    * POST /payments/cancel/
    */
@@ -272,6 +376,10 @@ export type {
     PaymentStatusResponse,
     PaymentVerifyRequest,
     PaymentVerifyResponse,
+    SwishPaymentRequest,
+    SwishPaymentResponse,
+    WaitForPaymentOptions,
+    WaitForPaymentResult,
     ZamtelMoneyPaymentRequest,
     ZamtelMoneyPaymentResponse
 };

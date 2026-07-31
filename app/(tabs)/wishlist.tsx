@@ -1,9 +1,9 @@
 "use client";
 
+import { PageSkeleton } from "@/components/page-skeleton";
 import { ProductCard } from "@/components/product-card";
-import { useAuth } from "@/contexts/auth-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchProducts } from "@/store/slices/productsSlice";
+import { fetchProducts, Product } from "@/store/slices/productsSlice";
 import { fetchWishlist } from "@/store/slices/wishlistSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -20,10 +20,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function WishlistScreen() {
   const dispatch = useAppDispatch();
-  const { user: ctxUser } = useAuth();
-  const reduxUser = useAppSelector((s) => s.auth.user);
+  const user = useAppSelector((s) => s.auth.user);
   const authInitialized = useAppSelector((s) => s.auth.isInitialized);
-  const user = reduxUser || ctxUser;
   const wishlistItems = useAppSelector((s) => s.wishlist.items);
   const loading = useAppSelector((s) => s.wishlist.loading);
   const products = useAppSelector((s) => s.products.products);
@@ -35,18 +33,18 @@ export default function WishlistScreen() {
 
   // stable render callbacks to avoid re-renders on parent updates
   const renderItem = useCallback(
-    ({ item }) => (
+    ({ item }: { item: Product }) => (
       <View style={[styles.productWrapper, { width: COLUMN_WIDTH }]}>
-        <ProductCard product={item} />
+        <ProductCard product={item as any} />
       </View>
     ),
     [COLUMN_WIDTH],
   );
 
-  const keyExtractor = useCallback((item) => item.id.toString(), []);
+  const keyExtractor = useCallback((item: Product) => item.id.toString(), []);
 
   const getItemLayout = useCallback(
-    (_data, index) => ({
+    (_data: ArrayLike<Product> | null | undefined, index: number) => ({
       length: COLUMN_WIDTH + 16,
       offset: (COLUMN_WIDTH + 16) * index,
       index,
@@ -61,7 +59,7 @@ export default function WishlistScreen() {
         "[WishlistScreen] Auth initialized and user present, fetching wishlist",
       );
       dispatch(fetchWishlist());
-      dispatch(fetchProducts());
+      dispatch(fetchProducts({ page: 1 }));
     }
   }, [dispatch, user, authInitialized]);
 
@@ -94,9 +92,7 @@ export default function WishlistScreen() {
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyTitle}>Loading wishlist...</Text>
-        </View>
+        <PageSkeleton />
       </SafeAreaView>
     );
   }
@@ -162,7 +158,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#007bff",
+    color: "rgb(11, 119, 176)",
     marginTop: 16,
   },
   emptySubtitle: {
@@ -173,7 +169,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   shopButton: {
-    backgroundColor: "#007bff",
+    backgroundColor: "rgb(29, 178, 192)",
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
@@ -185,9 +181,9 @@ const styles = StyleSheet.create({
   },
   headerContent: {
     padding: 16,
-    backgroundColor: "#007bff",
+    backgroundColor: "rgb(29, 178, 192)",
     borderBottomWidth: 1,
-    borderBottomColor: "#0056b3",
+    borderBottomColor: "rgb(11, 119, 176)",
   },
   count: {
     fontSize: 14,

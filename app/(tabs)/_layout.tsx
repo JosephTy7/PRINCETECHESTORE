@@ -1,62 +1,72 @@
 import { Tabs } from "expo-router"
 
 import { HapticTab } from "@/components/haptic-tab"
-import { IconSymbol } from "@/components/ui/icon-symbol"
-import { Colors } from "@/constants/theme"
-import { useColorScheme } from "@/hooks/use-color-scheme"
-
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import Feather from '@expo/vector-icons/Feather';
-import EvilIcons from '@expo/vector-icons/EvilIcons';
-import Entypo from '@expo/vector-icons/Entypo';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme()
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? "light"].tint,
+        tabBarActiveTintColor: "rgb(29, 178, 192)",
+        tabBarInactiveTintColor: "#999",
         headerShown: false,
         tabBarButton: HapticTab,
+        lazy: true,
+        freezeOnBlur: true,
+        tabBarStyle: {
+          borderTopWidth: 1,
+          borderTopColor: "#f0f0f0",
+          backgroundColor: "#fff",
+          height: 56,
+          paddingBottom: 4,
+          paddingTop: 4,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "600",
+          marginTop: -2,
+        },
+        tabBarIconStyle: {
+          marginBottom: -2,
+        },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="home" size={22} color={color} />,
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
           title: "Explore",
-          tabBarIcon: ({ color }) => <MaterialIcons name="explore" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="explore" size={22} color={color} />,
         }}
       />
       <Tabs.Screen
         name="wishlist"
         options={{
           title: "Wishlist",
-          tabBarIcon: ({ color }) => <Feather name="gift" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="favorite-outline" size={22} color={color} />,
         }}
       />
       <Tabs.Screen
         name="custom-pc"
         options={{
           title: "Custom PC",
-          tabBarIcon: ({ color }) => <Entypo name="tools" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="computer" size={22} color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profile",
-          tabBarIcon: ({ color }) => <EvilIcons name="user" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="person-outline" size={22} color={color} />,
         }}
       />
-
     </Tabs>
   )
 }

@@ -21,7 +21,6 @@ export default function AboutScreen() {
     "Your Cheapest Supplier for Gaming & Workstation Gear";
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      {/* Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#000" />
@@ -34,7 +33,6 @@ export default function AboutScreen() {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero Section */}
         <View style={styles.hero}>
           <View style={styles.logoContainer}>
             <Ionicons name="storefront" size={64} color="#000" />
@@ -43,7 +41,6 @@ export default function AboutScreen() {
           <Text style={styles.tagline}>{taglineText}</Text>
         </View>
 
-        {/* About Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>About Us</Text>
           <Text style={styles.paragraph}>
@@ -63,13 +60,12 @@ export default function AboutScreen() {
           </Text>
         </View>
 
-        {/* Features */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Why Choose Us</Text>
 
           <View style={styles.featureItem}>
-            <View style={[styles.featureIcon, { backgroundColor: "#E8F5E9" }]}>
-              <Ionicons name="shield-checkmark" size={24} color="#4CAF50" />
+            <View style={[styles.featureIcon, { backgroundColor: "#f0f0f0" }]}>
+              <Ionicons name="shield-checkmark" size={24} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Verified Sellers</Text>
@@ -80,8 +76,8 @@ export default function AboutScreen() {
           </View>
 
           <View style={styles.featureItem}>
-            <View style={[styles.featureIcon, { backgroundColor: "#E3F2FD" }]}>
-              <Ionicons name="card" size={24} color="#2196F3" />
+            <View style={[styles.featureIcon, { backgroundColor: "#f0f0f0" }]}>
+              <Ionicons name="card" size={24} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Local Payment Methods</Text>
@@ -92,8 +88,8 @@ export default function AboutScreen() {
           </View>
 
           <View style={styles.featureItem}>
-            <View style={[styles.featureIcon, { backgroundColor: "#FFF3E0" }]}>
-              <Ionicons name="bicycle" size={24} color="#FF9800" />
+            <View style={[styles.featureIcon, { backgroundColor: "#f0f0f0" }]}>
+              <Ionicons name="bicycle" size={24} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Fast Delivery</Text>
@@ -104,8 +100,8 @@ export default function AboutScreen() {
           </View>
 
           <View style={styles.featureItem}>
-            <View style={[styles.featureIcon, { backgroundColor: "#F3E5F5" }]}>
-              <Ionicons name="chatbubbles" size={24} color="#9C27B0" />
+            <View style={[styles.featureIcon, { backgroundColor: "#f0f0f0" }]}>
+              <Ionicons name="chatbubbles" size={24} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.featureContent}>
               <Text style={styles.featureTitle}>Direct Communication</Text>
@@ -116,7 +112,6 @@ export default function AboutScreen() {
           </View>
         </View>
 
-        {/* Stats */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Our Impact</Text>
 
@@ -140,7 +135,6 @@ export default function AboutScreen() {
           </View>
         </View>
 
-        {/* Version */}
         <View style={styles.footer}>
           <Text style={styles.version}>Version 1.0.0</Text>
           <Text style={styles.copyright}>

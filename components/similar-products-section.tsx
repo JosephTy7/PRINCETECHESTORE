@@ -48,17 +48,14 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   titleContainer: {
-    backgroundColor: "#C8E6C9",
     marginHorizontal: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
     marginBottom: 12,
   },
   title: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#1B5E20",
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#111827",
+    letterSpacing: -0.2,
   },
   scrollContent: {
     paddingHorizontal: 16,

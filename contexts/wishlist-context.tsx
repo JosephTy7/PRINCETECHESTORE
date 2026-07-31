@@ -5,7 +5,6 @@ import type { Product } from "@/types/product"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import type React from "react"
 import { createContext, useContext, useEffect, useState } from "react"
-import { useAuth } from "./auth-context"
 
 interface WishlistContextType {
   items: Product[]
@@ -19,9 +18,7 @@ const WishlistContext = createContext<WishlistContextType | undefined>(undefined
 const WISHLIST_PREFIX = "@ecommerce_wishlist_"
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
-  const { user: ctxUser } = useAuth()
-  const reduxUser = useAppSelector((s) => s.auth.user)
-  const user = reduxUser || ctxUser
+  const user = useAppSelector((s) => s.auth.user)
   const [items, setItems] = useState<Product[]>([])
 
   const getWishlistKey = () => {

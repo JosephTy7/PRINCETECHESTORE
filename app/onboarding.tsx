@@ -153,7 +153,6 @@ function SlideItem({ item, index, scrollX }: any) {
   return (
     <View style={[styles.slide, { backgroundColor: item.backgroundColor }]}> 
       <Animated.View style={[styles.imageContainer, animatedStyle]}>
-        {/* support both local requires and remote URIs */}
         <Image
           source={typeof item.image === "string" ? { uri: item.image } : item.image}
           style={styles.image}

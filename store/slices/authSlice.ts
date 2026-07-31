@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
@@ -53,11 +54,7 @@ export const initializeAuth = createAsyncThunk(
       const refreshToken = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
       const userData = await AsyncStorage.getItem(CURRENT_USER_KEY);
 
-      console.debug("[AuthSlice] Initializing auth from storage", {
-        hasAccessToken: !!accessToken,
-        hasRefreshToken: !!refreshToken,
-        hasUserData: !!userData,
-      });
+      logger.debug("[AuthSlice] Initializing auth from storage");
 
       if (accessToken && userData) {
         return {
@@ -69,7 +66,7 @@ export const initializeAuth = createAsyncThunk(
 
       return null;
     } catch (error: any) {
-      console.error("[AuthSlice] Failed to initialize auth:", error);
+      logger.error("[AuthSlice] Failed to initialize auth:", error);
       return rejectWithValue(error.message || "Failed to initialize auth");
     }
   },
@@ -83,28 +80,21 @@ export const login = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
-      console.debug("[AuthSlice] Attempting login with:", credentials.email);
+      logger.debug("[AuthSlice] Attempting login");
       const response = await apiClient.post<{
         access: string;
         refresh: string;
         user: User;
       }>("/login/", credentials);
 
-      console.debug("[AuthSlice] Login response received:", {
-        hasAccess: !!response.access,
-        hasRefresh: !!response.refresh,
-        hasUser: !!response.user,
-        accessLength: response.access?.length,
-        refreshLength: response.refresh?.length,
-        responseKeys: Object.keys(response),
-      });
+      logger.debug("[AuthSlice] Login response received");
 
       if (response.access && response.refresh) {
         await AsyncStorage.setItem("access_token", response.access);
         await AsyncStorage.setItem("refresh_token", response.refresh);
-        console.debug("[AuthSlice] Tokens saved to AsyncStorage");
+        logger.debug("[AuthSlice] Tokens saved");
       } else {
-        console.error("[AuthSlice] Login response missing tokens:", response);
+        logger.error("[AuthSlice] Login response missing tokens");
         return rejectWithValue(
           "Login response missing access or refresh token",
         );
@@ -112,7 +102,7 @@ export const login = createAsyncThunk(
 
       return response;
     } catch (error: any) {
-      console.error("[AuthSlice] Login error:", error);
+      logger.error("[AuthSlice] Login error:", error);
       return rejectWithValue(error.message || "Login failed");
     }
   },
@@ -133,30 +123,22 @@ export const register = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
-      console.debug("[AuthSlice] Attempting registration:", data.email);
+      logger.debug("[AuthSlice] Attempting registration");
       const response = await apiClient.post<{
         access: string;
         refresh: string;
         user: User;
       }>("/register/", data);
 
-      console.debug("[AuthSlice] Registration response received:", {
-        hasAccess: !!response.access,
-        hasRefresh: !!response.refresh,
-        hasUser: !!response.user,
-        accessLength: response.access?.length,
-        refreshLength: response.refresh?.length,
-        responseKeys: Object.keys(response),
-      });
+      logger.debug("[AuthSlice] Registration response received");
 
       if (response.access && response.refresh) {
         await AsyncStorage.setItem("access_token", response.access);
         await AsyncStorage.setItem("refresh_token", response.refresh);
-        console.debug("[AuthSlice] Tokens saved to AsyncStorage");
+        logger.debug("[AuthSlice] Tokens saved");
       } else {
-        console.error(
-          "[AuthSlice] Registration response missing tokens:",
-          response,
+        logger.error(
+          "[AuthSlice] Registration response missing tokens",
         );
         return rejectWithValue(
           "Registration response missing access or refresh token",
@@ -165,7 +147,7 @@ export const register = createAsyncThunk(
 
       return response;
     } catch (error: any) {
-      console.error("Registration error:", error);
+      logger.error("[AuthSlice] Registration error:", error);
       const errorMessage =
         error.response?.data?.message ||
         error.response?.data?.error ||
@@ -261,18 +243,16 @@ const authSlice = createSlice({
           state.accessToken = action.payload.accessToken;
           state.refreshToken = action.payload.refreshToken;
           state.isAuthenticated = true;
-          console.debug("[AuthSlice] Auth initialized with user data");
+          logger.debug("[AuthSlice] Auth initialized");
         } else {
-          console.debug(
-            "[AuthSlice] Auth initialized without user data (not logged in)",
-          );
+          logger.debug("[AuthSlice] Auth initialized — not logged in");
         }
       })
       .addCase(initializeAuth.rejected, (state) => {
         state.loading = false;
         state.isInitialized = true;
         state.isAuthenticated = false;
-        console.debug("[AuthSlice] Auth initialization rejected");
+        logger.debug("[AuthSlice] Auth initialization rejected");
       });
 
     // Login

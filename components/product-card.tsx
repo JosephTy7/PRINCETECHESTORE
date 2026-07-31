@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@/contexts/auth-context";
 import { store } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, fetchCart } from "@/store/slices/cartSlice";
@@ -10,79 +9,80 @@ import {
 } from "@/store/slices/wishlistSlice";
 import type { Product } from "@/types/product";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { memo, useCallback, useMemo, useRef } from "react";
 import {
     Alert,
     Animated,
-    Image,
-    Modal,
     Platform,
     Pressable,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from "react-native";
+
+const formatPrice = (p: any) => {
+  if (p == null) return "";
+  const s = String(p);
+  const num = parseFloat(s.replace(/[^\d.-]/g, ""));
+  if (isNaN(num)) return s.startsWith("K") ? s : `K${s}`;
+  return `K${num.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+};
 
 interface ProductCardProps {
   product: Product;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product }: ProductCardProps) {
   const dispatch = useAppDispatch();
-  const reduxUser = useAppSelector((s) => s.auth.user);
-  const { user: ctxUser } = useAuth();
-  const user = reduxUser || ctxUser;
+  const user = useAppSelector((s) => s.auth.user);
   const cart = useAppSelector((s) => s.cart.cart);
   const inWishlist = useAppSelector((s) =>
     s.wishlist.items.includes(product.id),
   );
   const scale = useRef(new Animated.Value(1)).current;
-  const [showImage, setShowImage] = useState(false);
 
-  const formatPrice = (p: any) => {
-    if (p == null) return "";
-    const s = String(p);
-    const num = parseFloat(s.replace(/[^\d.-]/g, ""));
-    if (isNaN(num)) return s.startsWith("K") ? s : `K${s}`;
-    const formatted = num.toLocaleString("en-US", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    });
-    return `K${formatted}`;
-  };
+  const isComingSoon = useMemo(
+    () => product.stock_status === "coming" || product.status === "coming",
+    [product.stock_status, product.status],
+  );
 
-  const isComingSoon =
-    product.stock_status === "coming" || product.status === "coming";
+  const isOutOfStock = useMemo(
+    () =>
+      !isComingSoon &&
+      (product.stock_status === "out" ||
+        product.inStock === false ||
+        (typeof product.stock === "number" && product.stock <= 0) ||
+        product.status === "inactive" ||
+        product.status === "archived"),
+    [isComingSoon, product.stock_status, product.inStock, product.stock, product.status],
+  );
 
-  const handleWishlistToggle = () => {
+  const handleWishlistToggle = useCallback(() => {
     if (isOutOfStock) {
       Alert.alert("Out of Stock", "Cannot wishlist an unavailable item.");
       return;
     }
-
     if (!user) {
-      Alert.alert(
-        "Login Required",
-        "Please login to add items to your wishlist",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Login", onPress: () => router.push("/(auth)/login") },
-        ],
-      );
+      Alert.alert("Login Required", "Please login to add items to your wishlist", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Login", onPress: () => router.push("/(auth)/login") },
+      ]);
       return;
     }
-
     if (inWishlist) {
       dispatch(removeFromWishlistAPI(product.id));
     } else {
       dispatch(addToWishlistAPI(product.id));
     }
-  };
+  }, [isOutOfStock, user, inWishlist, dispatch, product.id]);
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = useCallback(async () => {
     if (!user) {
       Alert.alert("Login Required", "Please login to add items to your cart", [
         { text: "Cancel", style: "cancel" },
@@ -90,95 +90,61 @@ export function ProductCard({ product }: ProductCardProps) {
       ]);
       return;
     }
-
-    // If cart is not loaded, fetch it first
     let cartId = cart?.id;
     if (!cartId) {
       try {
         await dispatch(fetchCart()).unwrap();
-        // After fetching, get the updated cart from state
-        const updatedState = store.getState();
-        cartId = updatedState.cart.cart?.id;
-      } catch (err: any) {
+        cartId = store.getState().cart.cart?.id;
+      } catch {
         Alert.alert("Error", "Failed to load cart");
         return;
       }
     }
-
     if (!cartId) {
       Alert.alert("Error", "Could not initialize cart");
       return;
     }
-
     try {
       await dispatch(
-        addToCart({
-          cartId,
-          product: product.id,
-          quantity: 1,
-          unitPrice: product.price,
-        }),
+        addToCart({ cartId, product: product.id, quantity: 1, unitPrice: product.price }),
       ).unwrap();
-      Alert.alert("Success", `${product.name} added to cart!`);
+      Alert.alert("Added!", `${product.name} added to cart`);
     } catch (err: any) {
       Alert.alert("Error", err?.message || "Failed to add to cart");
     }
-  };
+  }, [user, cart?.id, dispatch, product.id, product.name, product.price]);
 
-  const onPressIn = () => {
+  const onPressIn = useCallback(() => {
     if (Platform.OS === "ios")
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Animated.spring(scale, {
-      toValue: 0.98,
-      useNativeDriver: true,
-      speed: 50,
-    }).start();
-  };
+    Animated.spring(scale, { toValue: 0.97, useNativeDriver: true, speed: 50 }).start();
+  }, [scale]);
 
-  const onPressOut = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      useNativeDriver: true,
-      speed: 50,
-    }).start();
-  };
+  const onPressOut = useCallback(() => {
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 50 }).start();
+  }, [scale]);
 
-  // treat a product as unavailable if any of the known stock indicators
-  // show it's gone. the backend sometimes uses `stock_status`, some APIs
-  // return a numeric `stock` value, and the mock object may use
-  // `inStock`. also fall back to the normalized `status` field from
-  // `productsSlice` which may be "inactive" when stock_status === "out".
-  const isOutOfStock =
-    !isComingSoon &&
-    (product.stock_status === "out" ||
-      product.inStock === false ||
-      (typeof product.stock === "number" && product.stock <= 0) ||
-      product.status === "inactive" ||
-      product.status === "archived");
-
-  const handleCardPress = () => {
+  const handleCardPress = useCallback(() => {
     if (isOutOfStock) {
       Alert.alert("Out of Stock", "This item is currently not available.");
       return;
     }
     router.push(`/product/${product.id}`);
-  };
+  }, [isOutOfStock, product.id]);
 
   return (
     <Pressable
       onPress={handleCardPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      android_ripple={{ color: "#eaeaea" }}
     >
       <Animated.View
         style={[
           styles.card,
-          { transform: [{ scale }], opacity: isOutOfStock ? 0.6 : 1 },
+          { transform: [{ scale }], opacity: isOutOfStock ? 0.55 : 1 },
         ]}
       >
         <View style={styles.imageContainer}>
-          {/* support both local requires and remote URIs */}
           <Image
             source={
               typeof product.image === "string"
@@ -186,38 +152,27 @@ export function ProductCard({ product }: ProductCardProps) {
                 : product.image
             }
             style={styles.image}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={String(product.id)}
           />
           {(isOutOfStock || isComingSoon) && (
-            <View style={styles.outOfStockOverlay}>
-              <Text style={styles.outOfStockText}>
+            <View style={styles.overlay}>
+              <Text style={styles.overlayText}>
                 {isComingSoon ? "Coming soon" : "Out of stock"}
               </Text>
             </View>
           )}
           <Pressable
-            style={styles.wishlistButton}
+            style={styles.wishlistBtn}
             onPress={handleWishlistToggle}
-            android_ripple={{ color: "#fff" }}
           >
             <Ionicons
               name={inWishlist ? "heart" : "heart-outline"}
-              size={20}
-              color={inWishlist ? "#ff0000" : "#000"}
+              size={16}
+              color={inWishlist ? "#ff0000" : "#6B7280"}
             />
           </Pressable>
-
-          <TouchableOpacity
-            style={styles.viewButton}
-            onPress={() => setShowImage(true)}
-          >
-            <Ionicons name="image" size={16} color="#fff" />
-          </TouchableOpacity>
-
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceBadgeText}>
-              {formatPrice(product.price)}
-            </Text>
-          </View>
         </View>
 
         <View style={styles.content}>
@@ -225,208 +180,130 @@ export function ProductCard({ product }: ProductCardProps) {
             {product.name}
           </Text>
 
-          <View style={styles.ratingContainer}>
-            <Ionicons name="star" size={14} color="#FFB800" />
-            <Text style={styles.rating}>{product.rating}</Text>
-            <Text style={styles.reviews}>({product.reviews})</Text>
+          <View style={styles.priceRow}>
+            <Text style={styles.price}>{formatPrice(product.price)}</Text>
+            {product.originalPrice && (
+              <Text style={styles.originalPrice}>
+                {formatPrice(product.originalPrice)}
+              </Text>
+            )}
+          </View>
+
+          <View style={styles.footer}>
+            <View style={styles.ratingRow}>
+              <Ionicons name="star" size={11} color="#FFB800" />
+              <Text style={styles.ratingLabel}>{product.rating ?? 0}</Text>
+            </View>
+            <Pressable
+              style={styles.cartBtn}
+              onPress={handleAddToCart}
+              hitSlop={8}
+            >
+              <Ionicons name="cart-outline" size={14} color="#111827" />
+            </Pressable>
           </View>
         </View>
       </Animated.View>
-
-      <Modal
-        visible={showImage}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowImage(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={styles.modalCloseArea}
-            onPress={() => setShowImage(false)}
-          />
-          <View style={styles.modalContent}>
-            <Image
-              source={
-                typeof product.image === "string"
-                  ? { uri: product.image }
-                  : product.image
-              }
-              style={styles.modalImage}
-              resizeMode="contain"
-            />
-            <TouchableOpacity
-              style={styles.modalCloseButton}
-              onPress={() => setShowImage(false)}
-            >
-              <Ionicons name="close" size={28} color="#fff" />
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#fff",
     borderRadius: 12,
     overflow: "hidden",
-    marginBottom: 16,
     elevation: 2,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
     shadowRadius: 4,
   },
   imageContainer: {
     position: "relative",
     aspectRatio: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: "#F5F7FA",
   },
   image: {
     width: "100%",
     height: "100%",
   },
-  outOfStockOverlay: {
+  overlay: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",
-    borderRadius: 8,
   },
-  outOfStockText: {
+  overlayText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: "700",
-    textAlign: "center",
   },
-  wishlistButton: {
+  wishlistBtn: {
     position: "absolute",
-    top: 8,
-    right: 8,
+    top: 6,
+    right: 6,
     backgroundColor: "#fff",
-    borderRadius: 20,
-    width: 36,
-    height: 36,
+    borderRadius: 16,
+    width: 30,
+    height: 30,
     justifyContent: "center",
     alignItems: "center",
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.12,
     shadowRadius: 2,
   },
-  discountBadge: {
-    position: "absolute",
-    top: 8,
-    left: 8,
-    backgroundColor: "#ff0000",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  discountText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "bold",
-  },
-  priceBadge: {
-    position: "absolute",
-    bottom: 8,
-    left: 8,
-    backgroundColor: "rgba(0,0,0,0.65)",
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  priceBadgeText: {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  viewButton: {
-    position: "absolute",
-    bottom: 8,
-    right: 8,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    padding: 8,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
   content: {
-    padding: 12,
+    padding: 10,
+    gap: 6,
   },
   name: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
-    color: "#000",
-    marginBottom: 4,
-    height: 36,
+    color: "#111827",
+    lineHeight: 17,
+    height: 34,
   },
-  ratingContainer: {
+  priceRow: {
     flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  rating: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#000",
-    marginLeft: 4,
-  },
-  reviews: {
-    fontSize: 12,
-    color: "#666",
-    marginLeft: 2,
+    alignItems: "baseline",
+    gap: 6,
   },
   price: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#000",
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#111827",
   },
   originalPrice: {
     fontSize: 12,
-    color: "#999",
+    color: "#9CA3AF",
     textDecorationLine: "line-through",
-    marginLeft: 6,
   },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  ratingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  ratingLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#6B7280",
+  },
+  cartBtn: {
+    width: 28,
+    height: 28,
     justifyContent: "center",
     alignItems: "center",
-  },
-  modalCloseArea: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-  },
-  modalContent: {
-    width: "100%",
-    height: "80%",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalImage: {
-    width: "100%",
-    height: "100%",
-  },
-  modalCloseButton: {
-    position: "absolute",
-    top: 32,
-    right: 24,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    padding: 8,
-    borderRadius: 20,
   },
 });

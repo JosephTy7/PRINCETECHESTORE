@@ -1,18 +1,18 @@
 "use client";
+import { AppHeader } from "@/components/app-header";
 import { ProductCard } from "@/components/product-card";
-import { SharedHeader } from "@/components/shared-header";
-import PressableScale from "@/components/ui/pressable-scale";
+import { ProductCardSkeleton } from "@/components/product-card-skeleton";
+import { useAuth } from "@/hooks/use-auth";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { fetchProducts } from "@/store/slices/productsSlice";
+import { clearViewHistory } from "@/store/slices/viewHistorySlice";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Animated,
   Dimensions,
-  Easing,
-  Image,
-  Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,529 +22,453 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width } = Dimensions.get("window");
-const PRODUCT_GRID_WIDTH = (width - 48) / 2;
+const CARD_WIDTH = (width - 48) / 2;
+const COL_GAP = 12;
+const H_MARGIN = 16;
 
-// CATEGORIES will be computed from products inside the component
+const slide1 = require("../../assets/images/banner1.png");
+const slide2 = require("../../assets/images/banner2.png");
+const slide3 = require("../../assets/images/banner3.png");
 
-const CATEGORY_THEME_PALETTE = [{ bg: "#B3E5FC", text: "#01579B" }];
+const HERO_SLIDES = [
+  slide1,
+  slide2,
+  slide3,
+];
 
-const getCategoryTheme = (category: string) => {
-  if (!category) {
-    return { bg: "#f0f0f0", text: "#000" };
-  }
-  let hash = 0;
-  for (let i = 0; i < category.length; i += 1) {
-    hash = (hash << 5) - hash + category.charCodeAt(i);
-    hash |= 0;
-  }
+const GREETINGS = ["Good Morning", "Good Afternoon", "Good Evening"];
 
-  const theme =
-    CATEGORY_THEME_PALETTE[Math.abs(hash) % CATEGORY_THEME_PALETTE.length];
-  return theme;
-};
-
-const createSubcategories = (categoryProducts: any[]) => {
-  const subcategories = [];
-  for (let i = 0; i < categoryProducts.length; i += 4) {
-    subcategories.push(categoryProducts.slice(i, i + 4));
-  }
-  return subcategories;
-};
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return GREETINGS[0];
+  if (h < 18) return GREETINGS[1];
+  return GREETINGS[2];
+}
 
 export default function HomeScreen() {
   const dispatch = useAppDispatch();
-  const { products } = useAppSelector((s) => s.products);
+  const { user } = useAuth();
+  const { products, loading, error } = useAppSelector((s) => s.products);
+  const viewHistory = useAppSelector((s) => s.viewHistory.items);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState("All");
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
+  const loadProducts = useCallback(
+    () => dispatch(fetchProducts({ page: 1 })),
+    [dispatch],
+  );
 
   useEffect(() => {
-    dispatch(fetchProducts({ page: 1 }));
-  }, [dispatch]);
+    loadProducts();
+  }, [loadProducts]);
 
-  // If user opens search but products haven't loaded yet, fetch them
   useEffect(() => {
-    if (searchOpen && (!products || products.length === 0)) {
-      dispatch(fetchProducts({ page: 1 }));
+    const t = setInterval(() => {
+      setCurrentSlide((p) => (p + 1) % HERO_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadProducts();
+    setRefreshing(false);
+  }, [loadProducts]);
+
+  const allCategories = useMemo(() => {
+    if (!products) return ["All"];
+    const cats = Array.from(
+      new Set(products.map((p) => p.category).filter(Boolean)),
+    ) as string[];
+    return ["All", ...cats];
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    if (!products) return [];
+    let r = products;
+    if (activeFilter !== "All")
+      r = r.filter((p) => p.category === activeFilter);
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      r = r.filter(
+        (p: any) =>
+          (
+            p.name || p.title || p.product_name || ""
+          )
+            .toString()
+            .toLowerCase()
+            .includes(q),
+      );
     }
-  }, [searchOpen, products, dispatch]);
+    return r;
+  }, [products, activeFilter, searchQuery]);
 
-  // navigate to the explore screen with an optional category filter
-  const handleShowMore = (category: string) => {
-    router.push(`/explore?category=${encodeURIComponent(category)}`);
-  };
+  const isSearching = searchQuery.trim().length > 0;
+  const showFiltered = activeFilter !== "All" || isSearching;
+  const displayName = user?.first_name || user?.username || "Gamer";
 
-  const bannerWidth = width - 64;
-  const slideSpacing = 12;
-  const slides = [
-    require("../../assets/images/banner3.png"),
-    require("../../assets/images/banner1.png"),
-    require("../../assets/images/banner2.png"),
-  ];
+  const renderSkeleton = () => (
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <AppHeader showSearch />
+      <View style={styles.skelPad}>
+        <View style={[styles.skelBar, { height: 180, marginTop: 8 }]} />
+        <View style={styles.productGrid}>
+          {[1, 2, 3, 4].map((i) => (
+            <View key={i} style={{ width: CARD_WIDTH }}>
+              <ProductCardSkeleton />
+            </View>
+          ))}
+        </View>
+      </View>
+    </SafeAreaView>
+  );
 
-  // continuous animation using Animated with duplicated slides
-  const anim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const totalWidth = (bannerWidth + slideSpacing) * slides.length;
-    const perSlideMs = 5000; // slower per-slide duration
-    const duration = slides.length * perSlideMs; // total cycle duration
-
-    const useNative = Platform.OS !== "web";
-
-    anim.setValue(0);
-    Animated.loop(
-      Animated.timing(anim, {
-        toValue: -totalWidth,
-        duration,
-        easing: Easing.linear,
-        useNativeDriver: useNative,
-      }),
-    ).start();
-  }, [anim]);
+  if (loading && (!products || products.length === 0)) {
+    return renderSkeleton();
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      {/* Header with Search and Cart */}
-      <SharedHeader
-        title="Explore Categories"
-        showSearch={searchOpen}
-        showSearchIcon={!searchOpen}
-        onSearchChange={(t) => setSearchValue(t)}
-        searchValue={searchValue}
-        onSearchIconPress={() => setSearchOpen(true)}
-        onSearchClose={() => {
-          setSearchOpen(false);
-          setSearchValue("");
-        }}
-        headerColor="#4F46E5"
+      <AppHeader
+        showSearch
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        categories={allCategories}
+        activeFilter={activeFilter}
+        onFilterChange={setActiveFilter}
       />
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {searchOpen && searchValue.trim().length > 0 ? (
-          (() => {
-            const q = searchValue.trim().toLowerCase();
-            const filtered = (products || []).filter((p: any) => {
-              const name = (p.name || p.title || p.product_name || "")
-                .toString()
-                .toLowerCase();
-              const desc = (
-                p.description ||
-                p.product_description ||
-                p.details ||
-                ""
-              )
-                .toString()
-                .toLowerCase();
-              const category = (p.category || p.category_name || "")
-                .toString()
-                .toLowerCase();
-              const seller = (p.seller?.name || "").toString().toLowerCase();
-              const highlights = (p.highlights || []).join(" ").toLowerCase();
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="rgb(11, 119, 176)"
+          />
+        }
+      >
+        {/* Greeting */}
+        <View style={styles.greetingSection}>
+          <Text style={styles.greeting}>
+            {getGreeting()}, {displayName}
+          </Text>
+          <Text style={styles.headerSub}>Ready to upgrade?</Text>
+        </View>
 
-              return (
-                name.includes(q) ||
-                desc.includes(q) ||
-                category.includes(q) ||
-                seller.includes(q) ||
-                highlights.includes(q)
-              );
-            });
+        {/* Banner */}
+        <View style={styles.bannerWrap}>
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() => router.push("/(tabs)/explore" as any)}
+          >
+            <Image
+              source={HERO_SLIDES[currentSlide]}
+              style={styles.bannerImg}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+            />
+          </TouchableOpacity>
+        </View>
 
-            return (
-              <View style={styles.searchResults}>
-                <Text style={styles.searchResultsTitle}>
-                  Search results for {searchValue}
-                </Text>
-                {filtered.length === 0 ? (
-                  <Text style={styles.noResults}>No products found.</Text>
-                ) : (
-                  <View style={styles.productGrid}>
-                    {filtered.map((product: any) => (
-                      <View
-                        key={product.id}
-                        style={{ width: PRODUCT_GRID_WIDTH }}
-                      >
-                        <ProductCard product={product} />
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </View>
-            );
-          })()
-        ) : (
-          <>
-            {/* Promotional Banner (continuous loop) */}
-            <View style={[styles.bannerContainer, { overflow: "hidden" }]}>
-              <Animated.View
-                style={{
-                  flexDirection: "row",
-                  transform: [{ translateX: anim }],
-                }}
-              >
-                {/** render two copies for seamless loop */}
-                {[...slides, ...slides].map((src, i) => (
-                  <TouchableOpacity
-                    key={i}
-                    activeOpacity={0.9}
-                    onPress={() =>
-                      router.push(
-                        i % slides.length === 0
-                          ? "/explore?promo=flash"
-                          : i % slides.length === 1
-                            ? "/explore?promo=delivery"
-                            : "/explore?promo=new",
-                      )
-                    }
-                    style={styles.banner}
-                  >
-                    <Image source={src} style={styles.bannerImage} />
-                    <View style={styles.bannerOverlay} pointerEvents="none">
-                      <Text style={styles.bannerTitle}>
-                        {i % slides.length === 0
-                          ? "Flash Sale!"
-                          : i % slides.length === 1
-                            ? "Free Delivery"
-                            : "New Arrivals"}
-                      </Text>
-                      <Text style={styles.bannerSubtitle}>
-                        {i % slides.length === 0
-                          ? "Up to 50% off on selected items"
-                          : i % slides.length === 1
-                            ? "On orders above K10,000"
-                            : "Check out the latest products"}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </Animated.View>
-            </View>
-
-            {/* Custom PC Builder Section */}
-            <View style={styles.customPCSection}>
-              <PressableScale
-                onPress={() => router.push("/custom-pc")}
-                style={styles.customPCCard}
-              >
-                <View style={styles.customPCContent}>
-                  <Ionicons name="build" size={48} color="#fff" />
-                  <Text style={styles.customPCTitle}>Build Your Custom PC</Text>
-                  <Text style={styles.customPCSubtitle}>
-                    Select components to create your perfect setup
-                  </Text>
-                </View>
-              </PressableScale>
-            </View>
-
-            {/* Categories with Products */}
-            <View style={styles.categoriesGrid}>
-              {Array.from(new Set(products.map((p) => p.category)))
-                .sort()
-                .map((category, index) => {
-                  const categoryProducts = products.filter(
-                    (p) => p.category === category,
-                  );
-                  const subcategories = createSubcategories(categoryProducts);
-
-                  return (
-                    <View key={index} style={styles.categorySection}>
-                      {/* Category Header - Text Based */}
-                      {(() => {
-                        const theme = getCategoryTheme(category);
-                        return (
-                          <View
-                            style={[
-                              styles.categoryHeaderContainer,
-                              { backgroundColor: theme.bg },
-                            ]}
-                          >
-                            <View style={styles.categoryHeaderLeft}>
-                              <Text
-                                style={[
-                                  styles.categoryTitle,
-                                  { color: theme.text },
-                                ]}
-                              >
-                                {category}
-                              </Text>
-                              <Text
-                                style={[
-                                  styles.categoryCount,
-                                  { color: theme.text, opacity: 0.8 },
-                                ]}
-                              >
-                                ({categoryProducts.length} products)
-                              </Text>
-                            </View>
-
-                            {categoryProducts.length > 4 && (
-                              <PressableScale
-                                style={styles.viewMoreSmall}
-                                onPress={() => handleShowMore(category)}
-                              >
-                                <Text style={styles.viewMoreSmallText}>
-                                  View more
-                                </Text>
-                              </PressableScale>
-                            )}
-                          </View>
-                        );
-                      })()}
-
-                      {/* Product Grid for First Subcategory */}
-                      {subcategories.length > 0 && (
-                        <View style={styles.productSection}>
-                          <View style={styles.productGrid}>
-                            {subcategories[0].map((product) => (
-                              <View
-                                key={product.id}
-                                style={{ width: PRODUCT_GRID_WIDTH }}
-                              >
-                                <ProductCard product={product} />
-                              </View>
-                            ))}
-                          </View>
-                        </View>
-                      )}
-                    </View>
-                  );
-                })}
-            </View>
-          </>
+        {/* Error state */}
+        {error && (
+          <View style={styles.errorBox}>
+            <Ionicons name="cloud-offline-outline" size={18} color="#d32f2f" />
+            <Text style={styles.errorText}>Could not load products</Text>
+            <TouchableOpacity onPress={loadProducts}>
+              <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
         )}
+
+        {/* Products */}
+        {showFiltered ? (
+          <View style={styles.section}>
+            <View style={styles.sectionHdr}>
+              <Text style={styles.sectionTitle}>
+                {isSearching ? `“${searchQuery}”` : activeFilter}
+              </Text>
+              {filteredProducts.length > 0 && (
+                <Text style={styles.countLabel}>
+                  {filteredProducts.length}
+                </Text>
+              )}
+            </View>
+            {filteredProducts.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Ionicons name="search-outline" size={40} color="#D1D5DB" />
+                <Text style={styles.emptyTitle}>Nothing here</Text>
+                <Text style={styles.emptyDesc}>
+                  {isSearching
+                    ? "Try a different search term."
+                    : "No products in this category yet."}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.productGrid}>
+                {filteredProducts.map((p: any) => (
+                  <View key={p.id} style={{ width: CARD_WIDTH }}>
+                    <ProductCard product={p} />
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={styles.buildBtn}
+                onPress={() => router.push("/custom-pc")}
+                activeOpacity={0.85}
+              >
+                <Image
+                  source={require("../../assets/images/logo.png")}
+                  style={[styles.buildBtnBg, { left: -30 }]}
+                  contentFit="contain"
+                  tintColor="rgb(11, 119, 176)"
+                />
+                <Image
+                  source={require("../../assets/images/logo.png")}
+                  style={[styles.buildBtnBg, { right: -30 }]}
+                  contentFit="contain"
+                  tintColor="rgb(11, 119, 176)"
+                />
+                <View style={styles.buildBtnInner}>
+                  <Image
+                    source={require("../../assets/images/gaming.png")}
+                    style={styles.buildBtnIcon}
+                    contentFit="contain"
+                  />
+                  <Text style={styles.buildBtnTitle}>Build a PC</Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color="#9CA3AF"
+                />
+              </TouchableOpacity>
+
+              {viewHistory.length > 0 && (
+                <View style={styles.section}>
+                  <View style={styles.sectionHdr}>
+                    <Text style={styles.sectionTitle}>Recently Viewed</Text>
+                    <TouchableOpacity
+                      onPress={() => dispatch(clearViewHistory())}
+                    >
+                      <Text style={styles.clearBtn}>Clear</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.historyScroll}
+                  >
+                    {viewHistory.map((item) => (
+                      <TouchableOpacity
+                        key={item.id}
+                        style={styles.historyCard}
+                        onPress={() => router.push(`/product/${item.id}` as any)}
+                        activeOpacity={0.7}
+                      >
+                        {item.image ? (
+                          <Image
+                            source={{ uri: item.image }}
+                            style={styles.historyImg}
+                            contentFit="cover"
+                            cachePolicy="memory-disk"
+                            recyclingKey={`history-${item.id}`}
+                          />
+                        ) : (
+                          <View style={styles.historyImgPlaceholder}>
+                            <Ionicons
+                              name="image-outline"
+                              size={22}
+                              color="#D1D5DB"
+                            />
+                          </View>
+                        )}
+                        <View style={{ padding: 8 }}>
+                          <Text style={styles.historyName} numberOfLines={2}>
+                            {item.name}
+                          </Text>
+                          <Text style={styles.historyPrice}>
+                            K{item.price.toLocaleString()}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* Category carousels — curated, max 3 */}
+              {products &&
+                allCategories
+                  .filter((c) => c !== "All")
+                  .slice(0, 3)
+                  .map((cat) => {
+                    const prods = products.filter((p) => p.category === cat);
+                    if (prods.length === 0) return null;
+                    return (
+                      <View key={cat} style={styles.catSection}>
+                        <View style={styles.sectionHdr}>
+                          <Text style={styles.sectionTitle}>{cat}</Text>
+                          <TouchableOpacity
+                            onPress={() =>
+                              router.push(
+                                `/explore?category=${encodeURIComponent(cat)}` as any,
+                              )
+                            }
+                          >
+                            <Text style={styles.seeAll}>See all</Text>
+                          </TouchableOpacity>
+                        </View>
+                        <ScrollView
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          contentContainerStyle={styles.carouselScroll}
+                        >
+                          {prods.map((p: any) => (
+                            <View key={p.id} style={styles.carouselCard}>
+                              <ProductCard product={p} />
+                            </View>
+                          ))}
+                        </ScrollView>
+                      </View>
+                    );
+                  })}
+            </>
+          )}
+
+        <View style={{ height: 32 }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f8f8f8",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#000",
-  },
-  cartButton: {
-    position: "relative",
-    padding: 8,
-  },
-  cartBadge: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    backgroundColor: "#ff0000",
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 4,
-  },
-  cartBadgeText: {
-    color: "#fff",
-    fontSize: 10,
-    fontWeight: "bold",
-  },
-  content: {
-    flex: 1,
-    padding: 16,
-  },
-  bannerContainer: {
-    marginBottom: 24,
-  },
-  bannerContent: {
-    gap: 12,
-  },
-  banner: {
-    width: width - 80,
-    height: 200,
-    borderRadius: 12,
-    marginRight: 8,
-    overflow: "hidden",
-  },
-  bannerImage: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
-  },
-  bannerOverlay: {
-    position: "absolute",
-    left: 16,
-    bottom: 16,
-    right: 16,
-    backgroundColor: "rgba(0,0,0,0.32)",
-    padding: 10,
-    borderRadius: 8,
-  },
-  bannerTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#fff",
-    marginBottom: 4,
-  },
-  bannerSubtitle: {
-    fontSize: 14,
-    color: "#eee",
-  },
-  customPCSection: {
-    marginTop: 24,
-    marginBottom: 24,
-  },
-  searchResults: {
-    paddingHorizontal: 8,
-    marginBottom: 16,
-  },
-  searchResultsTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  noResults: {
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-    paddingVertical: 24,
-  },
-  customPCCard: {
-    backgroundColor: "#FF6B6B",
-    borderRadius: 12,
-    padding: 24,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 5,
-  },
-  customPCContent: {
-    alignItems: "center",
-    gap: 12,
-  },
-  customPCTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#fff",
-  },
-  customPCSubtitle: {
-    fontSize: 14,
-    color: "#fff",
-    opacity: 0.9,
-    textAlign: "center",
-  },
-  categoriesGrid: {
-    gap: 24,
-  },
-  categorySection: {
-    marginBottom: 16,
-  },
-  categoryHeaderContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  categoryHeaderLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  categoryTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#000",
-    lineHeight: 24,
-  },
-  categoryCount: {
-    fontSize: 14,
-    color: "#999",
-    lineHeight: 20,
-  },
-  viewMoreSmall: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  viewMoreSmallText: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: "#0066cc",
-  },
-  productSection: {
-    marginTop: 16,
-  },
+  container: { flex: 1, backgroundColor: "#fff" },
+  scrollView: { flex: 1 },
+
+  /* Skeleton */
+  skelPad: { flex: 1, padding: 16, gap: 16 },
+  skelBar: { height: 44, backgroundColor: "#F5F7FA", borderRadius: 10 },
   productGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 16,
+    gap: COL_GAP,
   },
-  productCard: {
-    width: PRODUCT_GRID_WIDTH,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
+
+  greetingSection: {
+    paddingHorizontal: H_MARGIN,
+    paddingTop: 4,
+    paddingBottom: 8,
   },
-  productCardPressed: {
-    transform: [{ scale: 0.985 }],
-    opacity: 0.96,
-  },
-  productImage: {
+  greeting: { fontSize: 17, fontWeight: "700", color: "#111827", letterSpacing: -0.3 },
+  headerSub: { fontSize: 13, color: "#6B7280", marginTop: 1 },
+
+  /* Banner */
+  bannerWrap: { marginBottom: 20 },
+  bannerImg: {
     width: "100%",
-    height: 120,
-    resizeMode: "cover",
+    height: 220,
   },
-  productInfo: {
-    padding: 12,
-  },
-  productName: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#000",
-    marginBottom: 6,
-  },
-  productPrice: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: "#FF6B6B",
-  },
-  showMoreButton: {
+
+  /* Error */
+  errorBox: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#f0f0f0",
-    paddingVertical: 12,
-    borderRadius: 8,
-    marginTop: 12,
     gap: 8,
+    marginHorizontal: H_MARGIN,
+    marginBottom: 12,
+    padding: 12,
+    backgroundColor: "#FEF2F2",
+    borderRadius: 10,
   },
-  showMoreText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#000",
+  errorText: { fontSize: 13, color: "#DC2626", flex: 1 },
+  retryText: { fontSize: 13, fontWeight: "700", color: "rgb(11, 119, 176)" },
+
+  /* Build PC CTA */
+  buildBtn: {
+    position: "relative",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: H_MARGIN,
+    marginBottom: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    overflow: "hidden",
   },
+  buildBtnBg: {
+    position: "absolute",
+    width: 80,
+    height: 80,
+    opacity: 0.05,
+  },
+  buildBtnInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  buildBtnIcon: {
+    width: 24,
+    height: 24,
+  },
+  buildBtnTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.3,
+    textTransform: "uppercase",
+  },
+
+  /* Section common */
+  section: { marginBottom: 24, paddingHorizontal: H_MARGIN },
+  sectionHdr: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  sectionTitle: { fontSize: 18, fontWeight: "700", color: "#111827" },
+  countLabel: { fontSize: 13, color: "#9CA3AF" },
+  seeAll: { fontSize: 13, fontWeight: "600", color: "rgb(29, 178, 192)" },
+  clearBtn: { fontSize: 13, color: "rgb(11, 119, 176)", fontWeight: "600" },
+
+  /* Empty state */
+  emptyState: { alignItems: "center", paddingVertical: 48 },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: "#9CA3AF", marginTop: 8 },
+  emptyDesc: { fontSize: 13, color: "#D1D5DB", marginTop: 4, textAlign: "center" },
+
+  /* Recently viewed */
+  historyScroll: { gap: 10, paddingRight: H_MARGIN },
+  historyCard: {
+    width: 130,
+    backgroundColor: "#F5F7FA",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  historyImg: { width: "100%", height: 110, backgroundColor: "#F5F7FA" },
+  historyImgPlaceholder: {
+    width: "100%",
+    height: 110,
+    backgroundColor: "#F5F7FA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  historyName: { fontSize: 12, fontWeight: "500", color: "#111827" },
+  historyPrice: { fontSize: 13, fontWeight: "700", color: "#111827", marginTop: 2 },
+
+  /* Category sections */
+  catSection: { marginBottom: 24 },
+  carouselScroll: { paddingHorizontal: 12, gap: 10 },
+  carouselCard: { width: CARD_WIDTH },
 });

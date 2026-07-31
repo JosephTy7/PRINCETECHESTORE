@@ -1,8 +1,9 @@
 "use client";
 
+import { ProductDetailSkeleton } from "@/components/page-skeleton";
+import { SwipeBackView } from "@/components/swipe-back";
 import { SimilarProductsSection } from "@/components/similar-products-section";
 import { ViewHistorySection } from "@/components/view-history-section";
-import { useAuth } from "@/contexts/auth-context";
 import { formatPrice } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
@@ -21,13 +22,11 @@ import {
     removeFromWishlistAPI,
 } from "@/store/slices/wishlistSlice";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
     Alert,
-    Dimensions,
-    Image,
-    Linking,
     ScrollView,
     StyleSheet,
     Text,
@@ -37,21 +36,16 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const { width } = Dimensions.get("window");
-
 export default function ProductDetailsScreen() {
   const { id } = useLocalSearchParams();
   const dispatch = useAppDispatch();
   const productId = typeof id === "string" ? parseInt(id, 10) : Number(id);
   const selectedProduct = useAppSelector((s) => s.products.selectedProduct);
   const loading = useAppSelector((s) => s.products.loading);
-  const productError = useAppSelector((s) => s.products.error);
   const cart = useAppSelector((s) => s.cart.cart);
   const wishlist = useAppSelector((s) => s.wishlist.items);
-  const reduxUser = useAppSelector((s) => s.auth.user);
+  const user = useAppSelector((s) => s.auth.user);
   const authInitialized = useAppSelector((s) => s.auth.isInitialized);
-  const { user: ctxUser } = useAuth();
-  const user = reduxUser || ctxUser;
 
   // Get all products and view history for recommendations
   const products = useAppSelector((s) => s.products.products);
@@ -129,9 +123,7 @@ export default function ProductDetailsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorText}>Loading product...</Text>
-      </View>
+      <ProductDetailSkeleton />
     );
   }
 
@@ -172,7 +164,7 @@ export default function ProductDetailsScreen() {
           onPress: () => {
             try {
               router.back();
-            } catch (e) {
+            } catch {
               router.push("/(tabs)");
             }
           },
@@ -213,7 +205,7 @@ export default function ProductDetailsScreen() {
           onPress: () => {
             try {
               router.back();
-            } catch (e) {
+            } catch {
               router.push("/(tabs)");
             }
           },
@@ -259,14 +251,6 @@ export default function ProductDetailsScreen() {
     } catch (error: any) {
       Alert.alert("Error", error || "Failed to update wishlist");
     }
-  };
-
-  const handleContactSeller = () => {
-    const message = `Hi, I'm interested in ${product.name}`;
-    const whatsappUrl = `whatsapp://send?text=${encodeURIComponent(message)}`;
-    Linking.openURL(whatsappUrl).catch(() => {
-      Alert.alert("Error", "WhatsApp is not installed on your device");
-    });
   };
 
   const handleSubmitReview = async () => {
@@ -328,19 +312,20 @@ export default function ProductDetailsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SwipeBackView>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => {
             try {
               router.back();
-            } catch (e) {
+            } catch {
               router.push("/(tabs)");
             }
           }}
         >
-          <Ionicons name="arrow-back" size={24} color="#000" />
+          <Ionicons name="arrow-back" size={22} color="rgb(11, 119, 176)" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Product Details</Text>
         <View style={styles.headerSpacer} />
@@ -349,64 +334,54 @@ export default function ProductDetailsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 140 }}
       >
-        {/* Product Image */}
         <View style={styles.imageContainer}>
-          <Image
-            source={
-              typeof product.image === "string"
-                ? { uri: product.image }
-                : product.image
-            }
-            style={styles.image}
-          />
-          <TouchableOpacity
-            style={styles.wishlistButton}
-            onPress={handleWishlistToggle}
-          >
-            <Ionicons
-              name={inWishlist ? "heart" : "heart-outline"}
-              size={24}
-              color={inWishlist ? "#ff0000" : "#000"}
+          <View style={styles.imageInner}>
+            <Image
+              source={
+                typeof product.image === "string"
+                  ? { uri: product.image }
+                  : product.image
+              }
+              style={styles.image}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={`product-${product.id}`}
             />
-          </TouchableOpacity>
-          {/* {product.originalPrice && (
-            <View style={styles.discountBadge}>
-              <Text style={styles.discountText}>
-                {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
-              </Text>
-            </View>
-          )} */}
+            <TouchableOpacity
+              style={styles.wishlistButton}
+              onPress={handleWishlistToggle}
+            >
+              <Ionicons
+                name={inWishlist ? "heart" : "heart-outline"}
+                size={20}
+                color={inWishlist ? "#ff0000" : "#000"}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.content}>
-          {/* Product Info */}
           <Text style={styles.name}>{product.name}</Text>
 
-          <View style={styles.ratingContainer}>
+          <View style={styles.ratingRow}>
             <View style={styles.stars}>
-              <Ionicons name="star" size={16} color="#FFB800" />
+              <Ionicons name="star" size={15} color="#FFB800" />
               <Text style={styles.rating}>{product.rating ?? 0}</Text>
             </View>
-            <Text style={styles.reviews}>
-              (
+            <Text style={styles.reviewCount}>
               {product.userReviews?.length ??
                 product.total_reviews ??
                 product.reviews ??
                 0}{" "}
-              reviews)
+              reviews
             </Text>
             <View style={styles.stockBadge}>
               <Text style={styles.stockText}>
                 {isOutOfStock
                   ? "Out of stock"
                   : isComingSoon
-                    ? "Coming soon (pre-order available)"
-                    : "stock" in product &&
-                        typeof (product as any).stock === "number"
-                      ? (product as any).stock > 0
-                        ? "In Stock"
-                        : "Out of stock"
-                      : "Availability unknown"}
+                    ? "Pre-order"
+                    : "In stock"}
               </Text>
             </View>
           </View>
@@ -437,7 +412,7 @@ export default function ProductDetailsScreen() {
             >
               <TouchableOpacity
                 style={[
-                  styles.quantityButton,
+                  styles.qtyBtn,
                   isOutOfStock && styles.disabledButton,
                 ]}
                 onPress={() => {
@@ -446,12 +421,12 @@ export default function ProductDetailsScreen() {
                 }}
                 disabled={isOutOfStock}
               >
-                <Ionicons name="remove" size={20} color="#000" />
+                <Ionicons name="remove" size={18} color="#fff" />
               </TouchableOpacity>
-              <Text style={styles.quantity}>{quantity}</Text>
+              <Text style={styles.qtyValue}>{quantity}</Text>
               <TouchableOpacity
                 style={[
-                  styles.quantityButton,
+                  styles.qtyBtn,
                   isOutOfStock && styles.disabledButton,
                 ]}
                 onPress={() => {
@@ -472,7 +447,7 @@ export default function ProductDetailsScreen() {
                 }}
                 disabled={isOutOfStock}
               >
-                <Ionicons name="add" size={20} color="#000" />
+                <Ionicons name="add" size={18} color="#fff" />
               </TouchableOpacity>
             </View>
           </View>
@@ -627,7 +602,7 @@ export default function ProductDetailsScreen() {
           onPress={isComingSoon ? handlePreorder : handleAddToCart}
           disabled={isOutOfStock}
         >
-          <Ionicons name="cart-outline" size={20} color="#000" />
+          <Ionicons name="cart-outline" size={18} color="rgb(11, 119, 176)" />
           <Text style={styles.addToCartText}>
             {isComingSoon ? "Pre-order" : "Add to Cart"}
           </Text>
@@ -646,6 +621,7 @@ export default function ProductDetailsScreen() {
         </TouchableOpacity>
       </View>
     </SafeAreaView>
+    </SwipeBackView>
   );
 }
 
@@ -657,24 +633,30 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#f5f5f5",
+    borderBottomColor: "#F3F4F6",
   },
   backButton: {
-    padding: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#F5F7FA",
+    justifyContent: "center",
+    alignItems: "center",
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#000",
+    fontSize: 17,
+    fontWeight: "600",
+    color: "#111827",
     flex: 1,
     textAlign: "center",
+    letterSpacing: -0.3,
   },
   headerSpacer: {
-    width: 40,
+    width: 36,
   },
   errorContainer: {
     flex: 1,
@@ -683,13 +665,18 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: "#666",
+    color: "#6B7280",
   },
   imageContainer: {
+    padding: 16,
+  },
+  imageInner: {
     position: "relative",
-    width: width,
-    height: width,
-    backgroundColor: "#f5f5f5",
+    width: "100%",
+    aspectRatio: 1,
+    backgroundColor: "#F5F7FA",
+    borderRadius: 16,
+    overflow: "hidden",
   },
   image: {
     width: "100%",
@@ -697,128 +684,126 @@ const styles = StyleSheet.create({
   },
   wishlistButton: {
     position: "absolute",
-    top: 16,
-    right: 16,
+    top: 10,
+    right: 10,
     backgroundColor: "#fff",
-    borderRadius: 24,
-    width: 48,
-    height: 48,
+    borderRadius: 20,
+    width: 38,
+    height: 38,
     justifyContent: "center",
     alignItems: "center",
-    elevation: 4,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-  },
-  discountBadge: {
-    position: "absolute",
-    top: 16,
-    left: 16,
-    backgroundColor: "#ff0000",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  discountText: {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: "bold",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
   },
   content: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 4,
   },
   name: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#000",
-    marginBottom: 8,
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#111827",
+    letterSpacing: -0.4,
+    lineHeight: 28,
+    marginBottom: 10,
   },
-  ratingContainer: {
+  ratingRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 12,
-    gap: 8,
+    marginBottom: 14,
+    gap: 10,
   },
   stars: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 3,
   },
   rating: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#000",
+    color: "#111827",
   },
-  reviews: {
-    fontSize: 14,
-    color: "#666",
+  reviewCount: {
+    fontSize: 13,
+    color: "#6B7280",
   },
   stockBadge: {
-    backgroundColor: "#E8F5E9",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    backgroundColor: "rgb(11, 119, 176)",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 10,
+    marginLeft: "auto",
   },
   stockText: {
-    fontSize: 12,
-    color: "#4CAF50",
+    fontSize: 11,
+    color: "#fff",
     fontWeight: "600",
+    letterSpacing: 0.3,
   },
   priceContainer: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "baseline",
     marginBottom: 20,
     gap: 8,
   },
   price: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#000",
+    fontSize: 30,
+    fontWeight: "800",
+    color: "#111827",
+    letterSpacing: -0.5,
   },
   originalPrice: {
-    fontSize: 18,
-    color: "#999",
+    fontSize: 17,
+    color: "#9CA3AF",
     textDecorationLine: "line-through",
   },
   section: {
-    marginBottom: 20,
+    marginBottom: 24,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#000",
-    marginBottom: 12,
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#111827",
+    letterSpacing: -0.2,
+    marginBottom: 10,
   },
   description: {
     fontSize: 14,
-    color: "#666",
-    lineHeight: 20,
+    color: "#6B7280",
+    lineHeight: 22,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "#F3F4F6",
+    marginVertical: 4,
   },
   quantityContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 14,
   },
-  quantityButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#f5f5f5",
+  qtyBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgb(29, 178, 192)",
     justifyContent: "center",
     alignItems: "center",
   },
   disabledButton: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   disabledSection: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
-  quantity: {
-    fontSize: 18,
+  qtyValue: {
+    fontSize: 17,
     fontWeight: "600",
-    color: "#000",
-    minWidth: 40,
+    color: "#111827",
+    minWidth: 36,
     textAlign: "center",
   },
   reviewsHeader: {
@@ -828,61 +813,61 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   writeReviewButton: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
-    color: "#007AFF",
+    color: "rgb(11, 119, 176)",
   },
   reviewForm: {
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#F5F7FA",
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 16,
   },
   formLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
-    color: "#000",
+    color: "#111827",
     marginBottom: 8,
   },
   ratingSelector: {
     flexDirection: "row",
-    gap: 8,
+    gap: 6,
     marginBottom: 16,
   },
   reviewInput: {
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 8,
+    borderColor: "#E5E7EB",
+    borderRadius: 10,
     padding: 12,
     fontSize: 14,
-    color: "#000",
+    color: "#111827",
     minHeight: 100,
     textAlignVertical: "top",
     marginBottom: 12,
   },
   formButtons: {
     flexDirection: "row",
-    gap: 12,
+    gap: 10,
   },
   cancelButton: {
     flex: 1,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#ddd",
+    borderColor: "#E5E7EB",
     alignItems: "center",
   },
   cancelButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#666",
+    color: "#6B7280",
   },
   submitButton: {
     flex: 1,
     padding: 12,
-    borderRadius: 8,
-    backgroundColor: "#000",
+    borderRadius: 10,
+    backgroundColor: "rgb(29, 178, 192)",
     alignItems: "center",
   },
   submitButtonText: {
@@ -891,44 +876,44 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
   reviewsList: {
-    gap: 16,
+    gap: 12,
   },
   reviewCard: {
-    backgroundColor: "#f8f8f8",
+    backgroundColor: "#F5F7FA",
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   reviewHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: 12,
+    marginBottom: 10,
   },
   reviewerInfo: {
     flexDirection: "row",
-    gap: 12,
+    gap: 10,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#000",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgb(29, 178, 192)",
     justifyContent: "center",
     alignItems: "center",
   },
   avatarText: {
-    fontSize: 16,
-    fontWeight: "bold",
+    fontSize: 14,
+    fontWeight: "700",
     color: "#fff",
   },
   reviewerName: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#000",
+    color: "#111827",
   },
   reviewDate: {
-    fontSize: 12,
-    color: "#666",
+    fontSize: 11,
+    color: "#9CA3AF",
     marginTop: 2,
   },
   reviewStars: {
@@ -937,9 +922,9 @@ const styles = StyleSheet.create({
   },
   reviewComment: {
     fontSize: 14,
-    color: "#333",
+    color: "#6B7280",
     lineHeight: 20,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   reviewFooter: {
     flexDirection: "row",
@@ -947,28 +932,28 @@ const styles = StyleSheet.create({
   helpfulButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
   },
   helpfulText: {
     fontSize: 12,
-    color: "#666",
+    color: "#9CA3AF",
   },
   reviewsPlaceholder: {
     alignItems: "center",
-    padding: 32,
+    padding: 28,
   },
   reviewsPlaceholderText: {
     fontSize: 14,
-    color: "#999",
+    color: "#9CA3AF",
     marginTop: 8,
     textAlign: "center",
   },
   footer: {
     flexDirection: "row",
     padding: 16,
-    gap: 12,
+    gap: 10,
     borderTopWidth: 1,
-    borderTopColor: "#eee",
+    borderTopColor: "#F3F4F6",
     backgroundColor: "#fff",
   },
   addToCartButton: {
@@ -977,22 +962,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#fff",
-    borderWidth: 2,
-    borderColor: "#000",
-    padding: 16,
-    borderRadius: 8,
-    gap: 8,
+    borderWidth: 1.5,
+    borderColor: "rgb(11, 119, 176)",
+    padding: 14,
+    borderRadius: 12,
+    gap: 6,
   },
   addToCartText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#000",
+    color: "rgb(11, 119, 176)",
   },
   buyNowButton: {
     flex: 1,
-    backgroundColor: "#000",
-    padding: 16,
-    borderRadius: 8,
+    backgroundColor: "rgb(11, 119, 176)",
+    padding: 14,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },

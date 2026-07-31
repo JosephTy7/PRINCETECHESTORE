@@ -1,21 +1,20 @@
 "use client";
 
-import { useAuth } from "@/contexts/auth-context";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { login } from "@/store/slices/authSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import { useState } from "react";
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function LoginScreen() {
@@ -24,7 +23,6 @@ export default function LoginScreen() {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const dispatch = useAppDispatch();
   const { loading: isLoading } = useAppSelector((s) => s.auth);
-  const { login: contextLogin, reloadUser } = useAuth();
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -33,31 +31,13 @@ export default function LoginScreen() {
     }
 
     try {
-      // Try Redux login first
       await dispatch(login({ email, password })).unwrap();
-
-      // Reload user in context
-      await reloadUser();
-
       router.replace("/(tabs)");
     } catch (err: any) {
-      // If Redux login fails, try context login as fallback
-      try {
-        const contextResult = await contextLogin(email, password);
-        if (contextResult.success) {
-          router.replace("/(tabs)");
-        } else {
-          Alert.alert(
-            "Login Failed",
-            contextResult.error || "Please try again",
-          );
-        }
-      } catch (_: any) {
-        Alert.alert(
-          "Login Failed",
-          err?.message || String(err) || "Please try again",
-        );
-      }
+      Alert.alert(
+        "Login Failed",
+        err?.message || String(err) || "Please try again",
+      );
     }
   };
 

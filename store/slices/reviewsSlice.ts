@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
@@ -60,7 +61,7 @@ export const submitReview = createAsyncThunk(
       });
       return response.data || { success: true }; // Return success indicator
     } catch (error: any) {
-      console.error("Submit review API error:", error);
+      logger.error("Submit review API error:", error);
       return rejectWithValue(
         error.response?.data?.message ||
           error.response?.data?.error ||

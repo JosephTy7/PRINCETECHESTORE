@@ -61,7 +61,6 @@ export default function SupportScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      {/* Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#000" />
@@ -74,7 +73,6 @@ export default function SupportScreen() {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* Contact Options */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Contact Us</Text>
 
@@ -83,7 +81,7 @@ export default function SupportScreen() {
             onPress={handleWhatsAppContact}
           >
             <View
-              style={[styles.iconContainer, { backgroundColor: "#E8F5E9" }]}
+              style={[styles.iconContainer, { backgroundColor: "#f0f0f0" }]}
             >
               <Ionicons name="logo-whatsapp" size={32} color="#25D366" />
             </View>
@@ -99,9 +97,9 @@ export default function SupportScreen() {
             onPress={handleEmailContact}
           >
             <View
-              style={[styles.iconContainer, { backgroundColor: "#E3F2FD" }]}
+              style={[styles.iconContainer, { backgroundColor: "#f0f0f0" }]}
             >
-              <Ionicons name="mail-outline" size={32} color="#2196F3" />
+              <Ionicons name="mail-outline" size={32} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.contactInfo}>
               <Text style={styles.contactTitle}>Email Support</Text>
@@ -114,9 +112,9 @@ export default function SupportScreen() {
 
           <TouchableOpacity style={styles.contactCard}>
             <View
-              style={[styles.iconContainer, { backgroundColor: "#FFF3E0" }]}
+              style={[styles.iconContainer, { backgroundColor: "#f0f0f0" }]}
             >
-              <Ionicons name="call-outline" size={32} color="#FF9800" />
+              <Ionicons name="call-outline" size={32} color="rgb(11, 119, 176)" />
             </View>
             <View style={styles.contactInfo}>
               <Text style={styles.contactTitle}>Phone Support</Text>
@@ -126,7 +124,6 @@ export default function SupportScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* FAQ */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
 

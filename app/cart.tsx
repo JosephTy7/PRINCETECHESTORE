@@ -1,6 +1,6 @@
 "use client";
 
-import { useAuth } from "@/contexts/auth-context";
+import { SwipeBackView } from "@/components/swipe-back";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
     fetchCart,
@@ -8,12 +8,12 @@ import {
     updateCartItem,
 } from "@/store/slices/cartSlice";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import {
     Alert,
     FlatList,
-    Image,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -25,7 +25,7 @@ export default function CartScreen() {
   const dispatch = useAppDispatch();
   const cart = useAppSelector((s) => s.cart.cart);
   const products = useAppSelector((s) => s.products.products);
-  const { user } = useAuth();
+  const user = useAppSelector((s) => s.auth.user);
 
   useEffect(() => {
     if (user) {
@@ -86,18 +86,19 @@ export default function CartScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onGoBack}>
-          <Ionicons name="chevron-back" size={24} color="#000" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Your Cart</Text>
-        <View style={{ width: 24 }} />
-      </View>
-      <FlatList
-        data={items}
-        keyExtractor={(item, index) => `${item.id}-${item.product}-${index}`}
-        contentContainerStyle={styles.list}
+    <SwipeBackView>
+      <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={onGoBack}>
+            <Ionicons name="chevron-back" size={24} color="#000" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Your Cart</Text>
+          <View style={{ width: 24 }} />
+        </View>
+        <FlatList
+          data={items}
+          keyExtractor={(item, index) => `${item.id}-${item.product}-${index}`}
+          contentContainerStyle={styles.list}
         style={styles.listContainer}
         renderItem={({ item }) => (
           <View style={styles.cartItem}>
@@ -108,6 +109,9 @@ export default function CartScreen() {
                   : undefined
               }
               style={styles.image}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={`cart-${item.product}`}
             />
             <View style={styles.details}>
               <Text style={styles.name} numberOfLines={2}>
@@ -215,6 +219,7 @@ export default function CartScreen() {
         </TouchableOpacity>
       </View>
     </SafeAreaView>
+    </SwipeBackView>
   );
 }
 
@@ -286,7 +291,7 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowRadius: 3,
   },
   image: {
     width: 80,

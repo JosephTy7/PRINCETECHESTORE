@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
@@ -42,9 +43,7 @@ export const fetchCart = createAsyncThunk(
       // Check if user is authenticated before attempting to fetch cart
       const accessToken = await AsyncStorage.getItem("access_token");
       if (!accessToken) {
-        console.debug(
-          "[CartSlice] No access token available, skipping cart fetch",
-        );
+        logger.debug("[CartSlice] No access token, skipping cart fetch");
         return rejectWithValue("User not authenticated");
       }
 

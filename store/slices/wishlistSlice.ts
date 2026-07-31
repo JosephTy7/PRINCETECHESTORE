@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { apiClient } from "../../services/api/client";
@@ -38,18 +39,15 @@ export const fetchWishlist = createAsyncThunk(
       // Check if user is authenticated before attempting to fetch wishlist
       const accessToken = await AsyncStorage.getItem("access_token");
       if (!accessToken) {
-        console.debug(
-          "[WishlistSlice] No access token available, skipping wishlist fetch",
-        );
+        logger.debug("[WishlistSlice] No access token, skipping wishlist fetch");
         return rejectWithValue("User not authenticated");
       }
 
-      console.debug("[WishlistSlice] Attempting to fetch wishlist...");
+      logger.debug("[WishlistSlice] Fetching wishlist");
       const response = await apiClient.get<Wishlist>("wishlists/me/");
-      console.debug("[WishlistSlice] Wishlist fetched successfully:", response);
       return response;
     } catch (error: any) {
-      console.error("[WishlistSlice] Failed to fetch wishlist:", error);
+      logger.error("[WishlistSlice] Failed to fetch wishlist:", error);
       return rejectWithValue(error.message || "Failed to fetch wishlist");
     }
   },
