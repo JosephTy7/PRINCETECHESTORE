@@ -1,5 +1,4 @@
 import {
-    AirtelMoneyPaymentRequest,
     PaymentInitiateRequest,
     paymentService,
     PaymentVerifyRequest,
@@ -192,91 +191,4 @@ export function useSwishPayment() {
   );
 
   return { ...state, initiateSwishPayment, waitForPayment };
-}
-
-export function useAirtelMoneyPayment() {
-  const [state, setState] = useState<PaymentState>({
-    loading: false,
-    error: null,
-    success: false,
-  });
-
-  const initiateAirtelMoneyPayment = useCallback(
-    async (data: AirtelMoneyPaymentRequest) => {
-      setState({ loading: true, error: null, success: false });
-      try {
-        const response = await paymentService.initiateAirtelMoneyPayment(data);
-        setState({ loading: false, error: null, success: true });
-        return response;
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : "Failed to initiate Airtel Money payment";
-        setState({ loading: false, error: errorMessage, success: false });
-        throw error;
-      }
-    },
-    [],
-  );
-
-  return { ...state, initiateAirtelMoneyPayment };
-}
-
-export function useMtnMoneyPayment() {
-  const [state, setState] = useState<PaymentState>({
-    loading: false,
-    error: null,
-    success: false,
-  });
-
-  const initiateMtnMoneyPayment = useCallback(
-    async (data: MtnMoneyPaymentRequest) => {
-      setState({ loading: true, error: null, success: false });
-      try {
-        const response = await paymentService.initiateMtnMoneyPayment(data);
-        setState({ loading: false, error: null, success: true });
-        return response;
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : "Failed to initiate MTN Mobile Money payment";
-        setState({ loading: false, error: errorMessage, success: false });
-        throw error;
-      }
-    },
-    [],
-  );
-
-  return { ...state, initiateMtnMoneyPayment };
-}
-
-export function useZamtelMoneyPayment() {
-  const [state, setState] = useState<PaymentState>({
-    loading: false,
-    error: null,
-    success: false,
-  });
-
-  const initiateZamtelMoneyPayment = useCallback(
-    async (data: ZamtelMoneyPaymentRequest) => {
-      setState({ loading: true, error: null, success: false });
-      try {
-        const response = await paymentService.initiateZamtelMoneyPayment(data);
-        setState({ loading: false, error: null, success: true });
-        return response;
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : "Failed to initiate Zamtel Kwacha payment";
-        setState({ loading: false, error: errorMessage, success: false });
-        throw error;
-      }
-    },
-    [],
-  );
-
-  return { ...state, initiateZamtelMoneyPayment };
 }

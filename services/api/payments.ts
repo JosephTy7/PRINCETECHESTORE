@@ -9,78 +9,6 @@ interface PaymentInitiateRequest {
   from_payer?: string; // Payer identifier (phone number for mobile money)
 }
 
-interface AirtelMoneyPaymentRequest {
-  order_id: number;
-  amount: number;
-  phone_number: string; // Customer's Airtel Money registered phone number
-  customer_email?: string;
-  customer_name?: string;
-  transaction_reference?: string; // Unique reference for the transaction
-  currency?: string;
-}
-
-interface MtnMoneyPaymentRequest {
-  order_id: number;
-  amount: number;
-  phone_number: string; // Customer's MTN Mobile Money registered phone number
-  customer_email?: string;
-  customer_name?: string;
-  transaction_reference?: string; // Unique reference for the transaction
-  currency?: string;
-}
-
-interface ZamtelMoneyPaymentRequest {
-  order_id: number;
-  amount: number;
-  phone_number: string; // Customer's Zamtel Kwacha registered phone number
-  customer_email?: string;
-  customer_name?: string;
-  transaction_reference?: string; // Unique reference for the transaction
-  currency?: string;
-}
-
-interface AirtelMoneyPaymentResponse {
-  payment_id: number;
-  order_id: number;
-  amount: number;
-  currency: string;
-  status: string;
-  transaction_ref: string;
-  airtel_transaction_id?: string;
-  payment_url?: string;
-  redirect_url?: string;
-  ussd_code?: string;
-  created_at: string;
-}
-
-interface MtnMoneyPaymentResponse {
-  payment_id: number;
-  order_id: number;
-  amount: number;
-  currency: string;
-  status: string;
-  transaction_ref: string;
-  mtn_transaction_id?: string;
-  payment_url?: string;
-  redirect_url?: string;
-  ussd_code?: string;
-  created_at: string;
-}
-
-interface ZamtelMoneyPaymentResponse {
-  payment_id: number;
-  order_id: number;
-  amount: number;
-  currency: string;
-  status: string;
-  transaction_ref: string;
-  zamtel_transaction_id?: string;
-  payment_url?: string;
-  redirect_url?: string;
-  ussd_code?: string;
-  created_at: string;
-}
-
 interface PaymentInitiateResponse {
   payment_id: number;
   order_id: number;
@@ -121,7 +49,7 @@ interface PaymentStatusResponse {
 interface SwishPaymentRequest {
   order_id: number;
   subscriber_number: string; // Zambian international format, e.g. 260978905095
-  flow?: "ussd" | "push";
+  flow?: "ussd" | "push" | "qr" | "card";
   mpin?: string;
   remark1?: string;
   // Stable key derived from the order so retries return the existing
@@ -136,6 +64,7 @@ interface SwishPaymentResponse {
   status: string;
   payment_method: string;
   transaction_id?: string;
+  payment_url?: string; // card payments redirect the customer to a hosted checkout
   next_step?: string;
   error_message?: string;
 }
@@ -206,84 +135,6 @@ class PaymentService {
    */
   async retryPayment(paymentId: number): Promise<PaymentInitiateResponse> {
     return apiClient.post(`/payments/${paymentId}/retry/`);
-  }
-
-  /**
-   * Initiate Airtel Money payment
-   * POST /payments/initiate/
-   */
-  async initiateAirtelMoneyPayment(
-    data: AirtelMoneyPaymentRequest,
-  ): Promise<AirtelMoneyPaymentResponse> {
-    const payload: PaymentInitiateRequest & {
-      phone_number: string;
-      customer_email?: string;
-      customer_name?: string;
-      transaction_reference?: string;
-    } = {
-      order_id: data.order_id,
-      amount: data.amount,
-      payment_method: "airtel_money",
-      currency: data.currency || "INR",
-      from_payer: data.phone_number, // Required by API
-      phone_number: data.phone_number,
-      customer_email: data.customer_email,
-      customer_name: data.customer_name,
-      transaction_reference: data.transaction_reference,
-    };
-    return apiClient.post("/payments/initiate/", payload);
-  }
-
-  /**
-   * Initiate MTN Mobile Money payment
-   * POST /payments/initiate/
-   */
-  async initiateMtnMoneyPayment(
-    data: MtnMoneyPaymentRequest,
-  ): Promise<MtnMoneyPaymentResponse> {
-    const payload: PaymentInitiateRequest & {
-      phone_number: string;
-      customer_email?: string;
-      customer_name?: string;
-      transaction_reference?: string;
-    } = {
-      order_id: data.order_id,
-      amount: data.amount,
-      payment_method: "mtn_money",
-      currency: data.currency || "ZMW",
-      from_payer: data.phone_number, // Required by API
-      phone_number: data.phone_number,
-      customer_email: data.customer_email,
-      customer_name: data.customer_name,
-      transaction_reference: data.transaction_reference,
-    };
-    return apiClient.post("/payments/initiate/", payload);
-  }
-
-  /**
-   * Initiate Zamtel Kwacha payment
-   * POST /payments/initiate/
-   */
-  async initiateZamtelMoneyPayment(
-    data: ZamtelMoneyPaymentRequest,
-  ): Promise<ZamtelMoneyPaymentResponse> {
-    const payload: PaymentInitiateRequest & {
-      phone_number: string;
-      customer_email?: string;
-      customer_name?: string;
-      transaction_reference?: string;
-    } = {
-      order_id: data.order_id,
-      amount: data.amount,
-      payment_method: "zamtel_money",
-      currency: data.currency || "ZMW",
-      from_payer: data.phone_number, // Required by API
-      phone_number: data.phone_number,
-      customer_email: data.customer_email,
-      customer_name: data.customer_name,
-      transaction_reference: data.transaction_reference,
-    };
-    return apiClient.post("/payments/initiate/", payload);
   }
 
   /**
@@ -366,10 +217,6 @@ class PaymentService {
 
 export const paymentService = new PaymentService();
 export type {
-    AirtelMoneyPaymentRequest,
-    AirtelMoneyPaymentResponse,
-    MtnMoneyPaymentRequest,
-    MtnMoneyPaymentResponse,
     OrderPaymentResponse,
     PaymentInitiateRequest,
     PaymentInitiateResponse,
@@ -379,8 +226,6 @@ export type {
     SwishPaymentRequest,
     SwishPaymentResponse,
     WaitForPaymentOptions,
-    WaitForPaymentResult,
-    ZamtelMoneyPaymentRequest,
-    ZamtelMoneyPaymentResponse
+    WaitForPaymentResult
 };
 

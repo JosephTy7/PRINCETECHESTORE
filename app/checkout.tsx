@@ -1,22 +1,20 @@
 "use client";
 
-import {
-    useAirtelMoneyPayment,
-    useMtnMoneyPayment,
-    useSwishPayment,
-    useZamtelMoneyPayment,
-} from "@/hooks/use-payment";
+import { useSwishPayment } from "@/hooks/use-payment";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { checkoutCart, clearCart, fetchCart } from "@/store/slices/cartSlice";
 import { createOrder } from "@/store/slices/ordersSlice";
 import { paymentService, WaitForPaymentResult } from "@/services/api/payments";
 import { Ionicons } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+    ActivityIndicator,
     Alert,
     AppState,
     KeyboardAvoidingView,
+    Modal,
     Platform,
     ScrollView,
     StyleSheet,
@@ -25,83 +23,57 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import {
-    SafeAreaView,
-} from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-const PAYMENT_METHODS = [
-  {
-    id: "card",
-    name: "Credit/Debit Card",
-    icon: "card-outline",
-    available: false,
-  },
-  {
-    id: "bank",
-    name: "Bank Transfer",
-    icon: "business-outline",
-    available: false,
-  },
-  {
-    id: "mtn",
-    name: "MTN Mobile Money",
-    icon: "phone-portrait-outline",
-    available: true,
-  },
-  {
-    id: "airtel",
-    name: "Airtel Money",
-    icon: "phone-portrait-outline",
-    available: true,
-  },
-  {
-    id: "zamtel",
-    name: "Zamtel Kwacha",
-    icon: "phone-portrait-outline",
-    available: true,
-  },
-  {
-    id: "swish",
-    name: "Swish",
-    icon: "phone-portrait-outline",
-    available: true,
-  },
-  {
-    id: "cod",
-    name: "Cash on Delivery",
-    icon: "cash-outline",
-    available: true,
-  },
-];
+const TEAL = "rgb(29, 178, 192)";
+const BLUE = "rgb(11, 119, 176)";
+
+// Swish is the single aggregator for both mobile money and Visa cards, so both
+// are offered under one branded option instead of separate payment methods.
+const SWISH_TABS = [
+  { id: "mobile", name: "Mobile Money", icon: "phone-portrait-outline" },
+  { id: "card", name: "Visa / Card", icon: "card-outline" },
+] as const;
+
+const PHONE_RE = /^260\d{9}$/;
+
+const formatK = (value: number) =>
+  `K${value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+// Normalize a phone number as the user types: strip everything except digits,
+// map leading zeros / short numbers to the 260 international format.
+const normalizePhoneInput = (raw: string) => {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.startsWith("260")) return digits.slice(0, 12);
+  if (digits.startsWith("0")) return "260" + digits.slice(1, 10);
+  if (digits.length === 9) return "260" + digits;
+  return digits.slice(0, 12);
+};
+
+interface ProcessingState {
+  step: "placing" | "redirecting" | "initiating" | "awaiting";
+  message: string;
+}
+
+interface SuccessState {
+  orderId: number;
+  title: string;
+  message: string;
+}
 
 export default function CheckoutScreen() {
   const cart = useAppSelector((s) => s.cart.cart);
-  const items = cart?.items || [];
-  const totalPrice = items.reduce(
+  const items = useMemo(() => cart?.items || [], [cart]);
+  const total = items.reduce(
     (sum, it) => (Number(it.price) || 0) * (Number(it.quantity) || 0) + sum,
     0,
   );
 
-  const total = totalPrice;
-
   const dispatch = useAppDispatch();
   const orderLoading = useAppSelector((s) => s.orders.loading);
-
-  // Payment hooks
-  const {
-    initiateAirtelMoneyPayment,
-    loading: airtelLoading,
-  } = useAirtelMoneyPayment();
-
-  const {
-    initiateMtnMoneyPayment,
-    loading: mtnLoading,
-  } = useMtnMoneyPayment();
-
-  const {
-    initiateZamtelMoneyPayment,
-    loading: zamtelLoading,
-  } = useZamtelMoneyPayment();
 
   const {
     initiateSwishPayment,
@@ -114,21 +86,11 @@ export default function CheckoutScreen() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [landmark, setLandmark] = useState("");
-  const [selectedPayment, setSelectedPayment] = useState("cod");
+  const [selectedPayment, setSelectedPayment] = useState<"mobile" | "card" | "cod">("mobile");
+  const [swishPhone, setSwishPhone] = useState("");
   const [promoCode, setPromoCode] = useState("");
-
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCVV, setCardCVV] = useState("");
-  const [cardName, setCardName] = useState("");
-
-  const [bankName, setBankName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
-
-  const [airtelPhoneNumber, setAirtelPhoneNumber] = useState("");
-  const [mtnPhoneNumber, setMtnPhoneNumber] = useState("");
-  const [zamtelPhoneNumber, setZamtelPhoneNumber] = useState("");
-  const [swishPhoneNumber, setSwishPhoneNumber] = useState("");
+  const [processing, setProcessing] = useState<ProcessingState | null>(null);
+  const [success, setSuccess] = useState<SuccessState | null>(null);
 
   // Swish in-flight payment tracking (for background/foreground handling)
   const swishInFlight = useRef(false);
@@ -137,6 +99,14 @@ export default function CheckoutScreen() {
     stop: boolean;
     result?: WaitForPaymentResult;
   }>({ stop: false });
+
+  const selectPayment = (id: "mobile" | "card" | "cod") => {
+    setSelectedPayment(id);
+    // Reuse the delivery phone as the Swish subscriber number when available.
+    if (id !== "cod" && !swishPhone && PHONE_RE.test(phone)) {
+      setSwishPhone(phone);
+    }
+  };
 
   // When the app returns to the foreground while a Swish payment is pending,
   // immediately re-check the payment status.
@@ -177,15 +147,63 @@ export default function CheckoutScreen() {
     [],
   );
 
-  // delivery fee removed per recent requirements
-  // (total variable is now defined earlier to include service charge)
+  // Creates the order record once. Falls back to the client-driven order
+  // endpoint when the server checkout endpoint is unavailable.
+  const createOrderRecord = useCallback(async () => {
+    const shipping = `${address}, ${landmark}`;
+    try {
+      return await dispatch(
+        checkoutCart({
+          cartId: cart!.id,
+          shipping_address: shipping,
+          billing_address: shipping,
+        }),
+      ).unwrap();
+    } catch (err: any) {
+      const isNotFound =
+        err?.status === 404 ||
+        (err?.message && String(err.message).includes("404")) ||
+        (err?.data &&
+          typeof err.data === "string" &&
+          err.data.includes("Page not found"));
+
+      if (isNotFound) {
+        const mappedItems = items.map((it) => ({
+          product: it.product,
+          quantity: it.quantity,
+          unit_price: Number(it.price),
+        }));
+
+        const result = await dispatch(
+          createOrder({
+            items: mappedItems,
+            shipping_address: shipping,
+            billing_address: shipping,
+            payment_method: selectedPayment,
+          }),
+        ).unwrap();
+
+        if (cart?.id) {
+          await dispatch(clearCart(cart.id)).unwrap();
+        }
+        return result;
+      }
+      throw err;
+    }
+  }, [dispatch, cart, items, address, landmark, selectedPayment]);
+
+  const finishOrder = useCallback((orderId: number) => {
+    setProcessing(null);
+    setSuccess({
+      orderId,
+      title: "Order Placed!",
+      message: "Your order has been placed successfully.",
+    });
+  }, []);
 
   const handlePlaceOrder = async () => {
     if (!items || items.length === 0) {
-      Alert.alert(
-        "Error",
-        "Your cart is empty. Please add items before checkout.",
-      );
+      Alert.alert("Error", "Your cart is empty. Please add items before checkout.");
       return;
     }
 
@@ -194,436 +212,124 @@ export default function CheckoutScreen() {
       return;
     }
 
-    if (selectedPayment === "card") {
-      if (!cardNumber || !cardExpiry || !cardCVV || !cardName) {
-        Alert.alert("Error", "Please fill in all card details");
-        return;
-      }
-      if (cardNumber.replace(/\s/g, "").length !== 16) {
-        Alert.alert("Error", "Please enter a valid 16-digit card number");
-        return;
-      }
-      if (cardCVV.length !== 3) {
-        Alert.alert("Error", "Please enter a valid 3-digit CVV");
-        return;
-      }
-    }
-
-    if (selectedPayment === "bank") {
-      if (!bankName || !accountNumber) {
-        Alert.alert("Error", "Please fill in bank transfer details");
-        return;
-      }
-    }
-
-    if (selectedPayment === "airtel") {
-      if (!airtelPhoneNumber) {
-        Alert.alert("Error", "Please enter your Airtel Money phone number");
-        return;
-      }
-      if (airtelPhoneNumber.length < 10) {
-        Alert.alert("Error", "Please enter a valid phone number");
-        return;
-      }
-    }
-
-    if (selectedPayment === "mtn") {
-      if (!mtnPhoneNumber) {
-        Alert.alert("Error", "Please enter your MTN Mobile Money phone number");
-        return;
-      }
-      if (mtnPhoneNumber.length < 10) {
-        Alert.alert("Error", "Please enter a valid phone number");
-        return;
-      }
-    }
-
-    if (selectedPayment === "zamtel") {
-      if (!zamtelPhoneNumber) {
-        Alert.alert("Error", "Please enter your Zamtel Kwacha phone number");
-        return;
-      }
-      if (zamtelPhoneNumber.length < 10) {
-        Alert.alert("Error", "Please enter a valid phone number");
-        return;
-      }
-    }
-
-    if (selectedPayment === "swish") {
-      if (!/^260\d{9}$/.test(swishPhoneNumber)) {
-        Alert.alert(
-          "Invalid number",
-          "Enter the number in 260XXXXXXXXX format.",
-        );
-        return;
-      }
+    if (selectedPayment !== "cod" && !PHONE_RE.test(swishPhone)) {
+      Alert.alert(
+        "Invalid number",
+        "Enter the number in 260XXXXXXXXX format.",
+      );
+      return;
     }
 
     try {
-      // Handle mobile money payments separately - create order first, then initiate payment
-      if (selectedPayment === "airtel") {
-        try {
-          // First create the order using checkoutCart (same as other payments)
-          const orderResult = await dispatch(
-            checkoutCart({
-              cartId: cart!.id,
-              shipping_address: `${address}, ${landmark}`,
-              billing_address: `${address}, ${landmark}`,
-            }),
-          ).unwrap();
+      setProcessing({ step: "placing", message: "Placing your order…" });
 
-          console.log("Order created for Airtel Money payment:", orderResult);
+      const orderResult = await createOrderRecord();
 
-          // Refresh cart state from server (server should have cleared it)
-          try {
-            await dispatch(fetchCart()).unwrap();
-            console.log("Cart refreshed after checkout");
-          } catch (e) {
-            console.log("Failed to refresh cart after checkout", e);
-          }
-
-          // Now initiate Airtel Money payment with the created order ID
-          await initiateAirtelMoneyPayment({
-            order_id: orderResult.id,
-            amount: total,
-            phone_number: airtelPhoneNumber,
-            customer_email: phone,
-            customer_name: `${firstName} ${lastName}`,
-            currency: "INR",
-          });
-
-          Alert.alert(
-            "Payment Initiated",
-            "Your Airtel Money payment has been initiated. Please complete the transaction on your phone.",
-            [
-              {
-                text: "Track Order",
-                onPress: () => router.replace(`/order/${orderResult.id}`),
-              },
-            ],
-          );
-          return;
-        } catch (airtelErr: any) {
-          console.log("Airtel Money payment error:", airtelErr);
-          Alert.alert(
-            "Airtel Money Error",
-            airtelErr?.message || "Failed to initiate Airtel Money payment",
-          );
-          return;
-        }
-      }
-
-      if (selectedPayment === "mtn") {
-        try {
-          // First create the order using checkoutCart (same as other payments)
-          const orderResult = await dispatch(
-            checkoutCart({
-              cartId: cart!.id,
-              shipping_address: `${address}, ${landmark}`,
-              billing_address: `${address}, ${landmark}`,
-            }),
-          ).unwrap();
-
-          console.log(
-            "Order created for MTN Mobile Money payment:",
-            orderResult,
-          );
-
-          // Refresh cart state from server (server should have cleared it)
-          try {
-            await dispatch(fetchCart()).unwrap();
-            console.log("Cart refreshed after checkout");
-          } catch (e) {
-            console.log("Failed to refresh cart after checkout", e);
-          }
-
-          // Now initiate MTN Mobile Money payment with the created order ID
-          await initiateMtnMoneyPayment({
-            order_id: orderResult.id,
-            amount: total,
-            phone_number: mtnPhoneNumber,
-            customer_email: phone,
-            customer_name: `${firstName} ${lastName}`,
-            currency: "ZMW",
-          });
-
-          Alert.alert(
-            "Payment Initiated",
-            "Your MTN Mobile Money payment has been initiated. Please complete the transaction on your phone.",
-            [
-              {
-                text: "Track Order",
-                onPress: () => router.replace(`/order/${orderResult.id}`),
-              },
-            ],
-          );
-          return;
-        } catch (mtnErr: any) {
-          console.log("MTN Mobile Money payment error:", mtnErr);
-          Alert.alert(
-            "MTN Mobile Money Error",
-            mtnErr?.message || "Failed to initiate MTN Mobile Money payment",
-          );
-          return;
-        }
-      }
-
-      if (selectedPayment === "zamtel") {
-        try {
-          // First create the order using checkoutCart (same as other payments)
-          const orderResult = await dispatch(
-            checkoutCart({
-              cartId: cart!.id,
-              shipping_address: `${address}, ${landmark}`,
-              billing_address: `${address}, ${landmark}`,
-            }),
-          ).unwrap();
-
-          console.log("Order created for Zamtel Kwacha payment:", orderResult);
-
-          // Refresh cart state from server (server should have cleared it)
-          try {
-            await dispatch(fetchCart()).unwrap();
-            console.log("Cart refreshed after checkout");
-          } catch (e) {
-            console.log("Failed to refresh cart after checkout", e);
-          }
-
-          // Now initiate Zamtel Kwacha payment with the created order ID
-          await initiateZamtelMoneyPayment({
-            order_id: orderResult.id,
-            amount: total,
-            phone_number: zamtelPhoneNumber,
-            customer_email: phone,
-            customer_name: `${firstName} ${lastName}`,
-            currency: "ZMW",
-          });
-
-          Alert.alert(
-            "Payment Initiated",
-            "Your Zamtel Kwacha payment has been initiated. Please complete the transaction on your phone.",
-            [
-              {
-                text: "Track Order",
-                onPress: () => router.replace(`/order/${orderResult.id}`),
-              },
-            ],
-          );
-          return;
-        } catch (zamtelErr: any) {
-          console.log("Zamtel Kwacha payment error:", zamtelErr);
-          Alert.alert(
-            "Zamtel Kwacha Error",
-            zamtelErr?.message || "Failed to initiate Zamtel Kwacha payment",
-          );
-          return;
-        }
-      }
-
-      const mappedItems = items.map((it) => ({
-        product: it.product,
-        quantity: it.quantity,
-        unit_price: Number(it.unit_price || it.price),
-      }));
-
-      if (selectedPayment === "swish") {
-        if (swishInFlight.current) {
-          Alert.alert("Payment in progress", "Please wait for the current payment to finish.");
-          return;
-        }
-        try {
-          const orderResult = await dispatch(
-            checkoutCart({
-              cartId: cart!.id,
-              shipping_address: `${address}, ${landmark}`,
-              billing_address: `${address}, ${landmark}`,
-            }),
-          ).unwrap();
-
-          try {
-            await dispatch(fetchCart()).unwrap();
-          } catch (e) {
-            console.log("Failed to refresh cart after checkout", e);
-          }
-
-          const response = await initiateSwishPayment({
-            order_id: orderResult.id,
-            subscriber_number: swishPhoneNumber,
-            flow: "ussd",
-            // Stable idempotency key: re-initiating for this order returns
-            // the same payment instead of creating a duplicate.
-            idempotencyKey: `swish-order-${orderResult.id}`,
-          });
-
-          swishInFlight.current = true;
-          swishPaymentId.current = response.id;
-          swishStopRef.current = { stop: false };
-
-          const finalResult = await waitForPayment(response.id, {
-            shouldStop: shouldStopSwishPolling,
-          });
-
-          swishInFlight.current = false;
-          swishPaymentId.current = null;
-
-          const result: WaitForPaymentResult | undefined =
-            finalResult.stopped ? swishStopRef.current.result : finalResult;
-
-          swishStopRef.current = { stop: false };
-
-          if (result?.successful) {
-            Alert.alert(
-              "Payment Successful",
-              "Your Swish payment has been completed.",
-              [
-                {
-                  text: "Track Order",
-                  onPress: () => router.replace(`/order/${orderResult.id}`),
-                },
-              ],
-            );
-          } else if (finalResult.timedOut) {
-            Alert.alert(
-              "Payment Pending",
-              "The payment is still pending. You can check it again from your orders.",
-              [
-                {
-                  text: "Track Order",
-                  onPress: () => router.replace(`/order/${orderResult.id}`),
-                },
-              ],
-            );
-          } else {
-            Alert.alert(
-              "Payment Failed",
-              result?.payment?.error_message ||
-                "The payment was unsuccessful.",
-              [
-                {
-                  text: "Track Order",
-                  onPress: () => router.replace(`/order/${orderResult.id}`),
-                },
-              ],
-            );
-          }
-          return;
-        } catch (swishErr: any) {
-          swishInFlight.current = false;
-          swishPaymentId.current = null;
-          swishStopRef.current = { stop: false };
-          console.log("Swish payment error:", swishErr);
-          Alert.alert(
-            "Swish Error",
-            swishErr?.message || "Failed to initiate Swish payment",
-          );
-          return;
-        }
-      }
-
-      console.log("Cart state:", cart);
-      console.log("Items array:", items);
-      console.log("Items being sent:", JSON.stringify(mappedItems, null, 2));
-
+      // Refresh cart state from server (server should have cleared it)
       try {
-        const result = await dispatch(
-          checkoutCart({
-            cartId: cart!.id,
-            shipping_address: `${address}, ${landmark}`,
-            billing_address: `${address}, ${landmark}`,
-          }),
-        ).unwrap();
-
-        console.log("Order created (server-side):", result);
-
-        // Refresh cart state from server (server should have cleared it)
-        try {
-          await dispatch(fetchCart()).unwrap();
-          console.log("Cart refreshed after checkout");
-        } catch (e) {
-          console.log("Failed to refresh cart after checkout", e);
-        }
-
-        Alert.alert(
-          "Order Placed!",
-          "Your order has been placed successfully",
-          [
-            {
-              text: "Track Order",
-              onPress: () => router.replace(`/order/${result.id}`),
-            },
-          ],
-        );
-      } catch (err: any) {
-        console.log("Checkout endpoint error:", err);
-        const isNotFound =
-          err?.status === 404 ||
-          (err?.message && String(err.message).includes("404")) ||
-          (err?.data &&
-            typeof err.data === "string" &&
-            err.data.includes("Page not found"));
-
-        if (isNotFound) {
-          // Fallback: create order via /orders/ endpoint (client-driven)
-          try {
-            const mappedItems = items.map((it) => ({
-              product: it.product,
-              quantity: it.quantity,
-              unit_price: Number(it.unit_price || it.price),
-            }));
-
-            const result = await dispatch(
-              createOrder({
-                items: mappedItems,
-                shipping_address: `${address}, ${landmark}`,
-                billing_address: `${address}, ${landmark}`,
-                payment_method: selectedPayment,
-              }),
-            ).unwrap();
-
-            // Clear cart client-side
-            if (cart?.id) {
-              await dispatch(clearCart(cart.id)).unwrap();
-            }
-
-            Alert.alert(
-              "Order Placed!",
-              "Your order has been placed successfully",
-              [
-                {
-                  text: "Track Order",
-                  onPress: () => router.replace(`/order/${result.id}`),
-                },
-              ],
-            );
-            return;
-          } catch (e: any) {
-            console.log("Fallback createOrder failed:", e);
-            Alert.alert("Error", e?.message || "Failed to place order");
-            return;
-          }
-        }
-
-        Alert.alert("Error", err?.message || "Failed to place order");
+        await dispatch(fetchCart()).unwrap();
+      } catch (e) {
+        console.log("Failed to refresh cart after checkout", e);
       }
-    } catch (error: any) {
-      Alert.alert("Error", error || "Failed to place order");
+
+      if (selectedPayment === "cod") {
+        finishOrder(orderResult.id);
+        return;
+      }
+
+      // Swish flows: mobile money (USSD) and Visa card (hosted checkout)
+      if (swishInFlight.current) {
+        setProcessing(null);
+        Alert.alert(
+          "Payment in progress",
+          "Please wait for the current payment to finish.",
+        );
+        return;
+      }
+
+      const isCard = selectedPayment === "card";
+
+      setProcessing({
+        step: isCard ? "redirecting" : "initiating",
+        message: isCard
+          ? "Preparing secure checkout…"
+          : "Requesting payment authorization…",
+      });
+
+      const response = await initiateSwishPayment({
+        order_id: orderResult.id,
+        subscriber_number: swishPhone,
+        flow: isCard ? "card" : "ussd",
+        idempotencyKey: `swish-order-${orderResult.id}`,
+      });
+
+      swishInFlight.current = true;
+      swishPaymentId.current = response.id;
+      swishStopRef.current = { stop: false };
+
+      if (isCard) {
+        const paymentUrl = response.payment_url;
+        if (!paymentUrl) {
+          throw new Error("Could not retrieve the secure checkout link");
+        }
+        setProcessing({
+          step: "awaiting",
+          message: "Complete the payment in your browser, then return here.",
+        });
+        await WebBrowser.openBrowserAsync(paymentUrl);
+      } else {
+        setProcessing({
+          step: "awaiting",
+          message: "Approve the payment request on your phone…",
+        });
+      }
+
+      const finalResult = await waitForPayment(response.id, {
+        shouldStop: shouldStopSwishPolling,
+      });
+
+      swishInFlight.current = false;
+      swishPaymentId.current = null;
+
+      const result: WaitForPaymentResult | undefined =
+        finalResult.stopped ? swishStopRef.current.result : finalResult;
+      swishStopRef.current = { stop: false };
+      setProcessing(null);
+
+      if (result?.successful) {
+        setSuccess({
+          orderId: orderResult.id,
+          title: "Payment Successful",
+          message: "Your payment has been completed. Thank you!",
+        });
+      } else if (finalResult.timedOut) {
+        setSuccess({
+          orderId: orderResult.id,
+          title: "Payment Pending",
+          message:
+            "Your payment is still processing. You can check it again from your orders.",
+        });
+      } else {
+        setSuccess({
+          orderId: orderResult.id,
+          title: "Payment Unsuccessful",
+          message:
+            result?.payment?.error_message ||
+            "The payment was not completed. You can try again from your orders.",
+        });
+      }
+    } catch (err: any) {
+      swishInFlight.current = false;
+      swishPaymentId.current = null;
+      swishStopRef.current = { stop: false };
+      setProcessing(null);
+      console.log("Checkout error:", err);
+      Alert.alert("Error", err?.message || "Failed to place order");
     }
   };
 
-  const formatCardNumber = (text: string) => {
-    const cleaned = text.replace(/\s/g, "");
-    const formatted = cleaned.match(/.{1,4}/g)?.join(" ") || cleaned;
-    setCardNumber(formatted);
-  };
-
-  const formatExpiry = (text: string) => {
-    const cleaned = text.replace(/\D/g, "");
-    if (cleaned.length >= 2) {
-      setCardExpiry(cleaned.slice(0, 2) + "/" + cleaned.slice(2, 4));
-    } else {
-      setCardExpiry(cleaned);
-    }
-  };
+  const isProcessing = processing !== null || swishLoading || orderLoading;
+  const isSwish = selectedPayment === "mobile" || selectedPayment === "card";
 
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
@@ -637,6 +343,7 @@ export default function CheckoutScreen() {
         <Text style={styles.headerTitle}>Checkout</Text>
         <View style={styles.headerSpacer} />
       </View>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.container}
@@ -672,7 +379,7 @@ export default function CheckoutScreen() {
                 <Text style={styles.label}>Phone Number *</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter phone number"
+                  placeholder="e.g. 260978905095"
                   value={phone}
                   onChangeText={setPhone}
                   keyboardType="phone-pad"
@@ -705,248 +412,68 @@ export default function CheckoutScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Payment Method</Text>
 
-              {PAYMENT_METHODS.map((method) => (
-                <TouchableOpacity
-                  key={method.id}
-                  style={[
-                    styles.paymentOption,
-                    selectedPayment === method.id && styles.paymentOptionActive,
-                    !method.available && styles.paymentOptionDisabled,
-                  ]}
-                  onPress={() =>
-                    method.available
-                      ? setSelectedPayment(method.id)
-                      : Alert.alert(
-                          "Coming Soon",
-                          `${method.name} will be available soon.`,
-                        )
-                  }
-                  disabled={!method.available}
-                >
-                  <View style={styles.paymentLeft}>
-                    <Ionicons
-                      name={method.icon as any}
-                      size={24}
-                      color={method.available ? "#000" : "#999"}
-                    />
-                    <Text
-                      style={[
-                        styles.paymentName,
-                        !method.available && styles.textDisabled,
-                      ]}
-                    >
-                      {method.name}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.radio,
-                      selectedPayment === method.id && styles.radioActive,
-                      !method.available && styles.radioDisabled,
-                    ]}
-                  >
-                    {selectedPayment === method.id && method.available && (
-                      <View style={styles.radioDot} />
-                    )}
-                  </View>
-                  {!method.available && (
-                    <Text style={styles.comingSoonText}>Coming Soon</Text>
-                  )}
-                </TouchableOpacity>
-              ))}
-
-              {selectedPayment === "card" && (
-                <View style={styles.paymentForm}>
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Card Number *</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="1234 5678 9012 3456"
-                      value={cardNumber}
-                      onChangeText={formatCardNumber}
-                      keyboardType="number-pad"
-                      maxLength={19}
-                    />
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Cardholder Name *</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Name on card"
-                      value={cardName}
-                      onChangeText={setCardName}
-                    />
-                  </View>
-
-                  <View style={styles.row}>
-                    <View style={[styles.inputGroup, styles.halfWidth]}>
-                      <Text style={styles.label}>Expiry Date *</Text>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="MM/YY"
-                        value={cardExpiry}
-                        onChangeText={formatExpiry}
-                        keyboardType="number-pad"
-                        maxLength={5}
-                      />
+              {/* Swish Pay: one processor for both mobile money and Visa */}
+              <View style={styles.swishCard}>
+                <View style={styles.swishHeader}>
+                  <View style={styles.swishBrand}>
+                    <View style={styles.swishLogo}>
+                      <Ionicons name="shield-checkmark" size={20} color="#fff" />
                     </View>
-
-                    <View style={[styles.inputGroup, styles.halfWidth]}>
-                      <Text style={styles.label}>CVV *</Text>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="123"
-                        value={cardCVV}
-                        onChangeText={setCardCVV}
-                        keyboardType="number-pad"
-                        maxLength={3}
-                        secureTextEntry
-                      />
+                    <View>
+                      <Text style={styles.swishTitle}>Swish Pay</Text>
+                      <Text style={styles.swishSubtitle}>
+                        Mobile Money & Visa
+                      </Text>
                     </View>
                   </View>
-                </View>
-              )}
-
-              {selectedPayment === "bank" && (
-                <View style={styles.paymentForm}>
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Bank Name *</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="e.g., Zanaco, FNB, Stanbic"
-                      value={bankName}
-                      onChangeText={setBankName}
-                    />
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>Account Number *</Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter account number"
-                      value={accountNumber}
-                      onChangeText={setAccountNumber}
-                      keyboardType="number-pad"
-                    />
-                  </View>
-
-                  <View style={styles.bankInfo}>
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={20}
-                      color="#666"
-                    />
-                    <Text style={styles.bankInfoText}>
-                      You will receive bank details via SMS to complete the
-                      transfer
-                    </Text>
+                  <View style={styles.secureBadge}>
+                    <Ionicons name="lock-closed" size={12} color={BLUE} />
+                    <Text style={styles.secureBadgeText}>Secure</Text>
                   </View>
                 </View>
-              )}
 
-              {selectedPayment === "airtel" && (
-                <View style={styles.paymentForm}>
+                <View style={styles.segment}>
+                  {SWISH_TABS.map((tab) => {
+                    const active = selectedPayment === tab.id;
+                    return (
+                      <TouchableOpacity
+                        key={tab.id}
+                        style={[
+                          styles.segmentButton,
+                          active && styles.segmentButtonActive,
+                        ]}
+                        onPress={() => selectPayment(tab.id)}
+                      >
+                        <Ionicons
+                          name={tab.icon}
+                          size={18}
+                          color={active ? "#fff" : BLUE}
+                        />
+                        <Text
+                          style={[
+                            styles.segmentLabel,
+                            active && styles.segmentLabelActive,
+                          ]}
+                        >
+                          {tab.name}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.swishBody}>
                   <View style={styles.inputGroup}>
                     <Text style={styles.label}>
-                      Airtel Money Phone Number *
-                    </Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter your registered Airtel Money number"
-                      value={airtelPhoneNumber}
-                      onChangeText={setAirtelPhoneNumber}
-                      keyboardType="phone-pad"
-                      placeholderTextColor="#999"
-                    />
-                  </View>
-
-                  <View style={styles.bankInfo}>
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={20}
-                      color="#666"
-                    />
-                    <Text style={styles.bankInfoText}>
-                      Payment will be initiated to your Airtel Money account.
-                      You will receive a prompt on your phone to confirm.
-                    </Text>
-                  </View>
-                </View>
-              )}
-
-              {selectedPayment === "mtn" && (
-                <View style={styles.paymentForm}>
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>
-                      MTN Mobile Money Phone Number *
-                    </Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter your registered MTN Mobile Money number"
-                      value={mtnPhoneNumber}
-                      onChangeText={setMtnPhoneNumber}
-                      keyboardType="phone-pad"
-                      placeholderTextColor="#999"
-                    />
-                  </View>
-
-                  <View style={styles.bankInfo}>
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={20}
-                      color="#666"
-                    />
-                    <Text style={styles.bankInfoText}>
-                      Payment will be initiated to your MTN Mobile Money
-                      account. You will receive a prompt on your phone to
-                      confirm.
-                    </Text>
-                  </View>
-                </View>
-              )}
-
-              {selectedPayment === "zamtel" && (
-                <View style={styles.paymentForm}>
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>
-                      Zamtel Kwacha Phone Number *
-                    </Text>
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter your registered Zamtel Kwacha number"
-                      value={zamtelPhoneNumber}
-                      onChangeText={setZamtelPhoneNumber}
-                      keyboardType="phone-pad"
-                      placeholderTextColor="#999"
-                    />
-                  </View>
-
-                  <View style={styles.bankInfo}>
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={20}
-                      color="#666"
-                    />
-                    <Text style={styles.bankInfoText}>
-                      Payment will be initiated to your Zamtel Kwacha account.
-                      You will receive a prompt on your phone to confirm.
-                    </Text>
-                  </View>
-                </View>
-              )}
-
-              {selectedPayment === "swish" && (
-                <View style={styles.paymentForm}>
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.label}>
-                      Swish Number *
+                      {selectedPayment === "card"
+                        ? "Confirmation Phone *"
+                        : "Mobile Money Number *"}
                     </Text>
                     <TextInput
                       style={styles.input}
                       placeholder="260978905095"
-                      value={swishPhoneNumber}
-                      onChangeText={setSwishPhoneNumber}
+                      value={swishPhone}
+                      onChangeText={(t) => setSwishPhone(normalizePhoneInput(t))}
                       keyboardType="phone-pad"
                       placeholderTextColor="#999"
                     />
@@ -954,18 +481,51 @@ export default function CheckoutScreen() {
 
                   <View style={styles.bankInfo}>
                     <Ionicons
-                      name="information-circle-outline"
+                      name={
+                        selectedPayment === "card"
+                          ? "globe-outline"
+                          : "phone-portrait-outline"
+                      }
                       size={20}
-                      color="#666"
+                      color={TEAL}
                     />
                     <Text style={styles.bankInfoText}>
-                      Use the Zambian format 260XXXXXXXXX. Swish will send a
-                      USSD authorization prompt to your phone. Approve the
-                      request there to complete the payment.
+                      {selectedPayment === "card"
+                        ? "You will finish on Swish's secure checkout page in your browser — your card details never touch this app."
+                        : "Swish sends a USSD authorization prompt to this number — approve it on your phone to complete the payment."}
                     </Text>
                   </View>
                 </View>
-              )}
+              </View>
+
+              {/* Cash on Delivery */}
+              <TouchableOpacity
+                style={[
+                  styles.codRow,
+                  selectedPayment === "cod" && styles.codRowActive,
+                ]}
+                onPress={() => selectPayment("cod")}
+              >
+                <Ionicons
+                  name="cash-outline"
+                  size={24}
+                  color={selectedPayment === "cod" ? "#000" : "#666"}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.paymentName}>Cash on Delivery</Text>
+                  <Text style={styles.paymentDetail}>
+                    Pay when your order arrives
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.radio,
+                    selectedPayment === "cod" && styles.radioActive,
+                  ]}
+                >
+                  {selectedPayment === "cod" && <View style={styles.radioDot} />}
+                </View>
+              </TouchableOpacity>
             </View>
 
             <View style={styles.section}>
@@ -1009,13 +569,7 @@ export default function CheckoutScreen() {
                         {item.quantity}
                       </Text>
                       <Text style={{ color: "#000", fontWeight: "500" }}>
-                        K
-                        {(
-                          Number(item.price) * Number(item.quantity)
-                        ).toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {formatK(Number(item.price) * Number(item.quantity))}
                       </Text>
                     </View>
                   ))}
@@ -1024,42 +578,149 @@ export default function CheckoutScreen() {
 
               <View style={styles.summaryRow}>
                 <Text style={styles.totalLabel}>Total</Text>
-                <Text style={styles.totalValue}>
-                  K
-                  {total.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </Text>
+                <Text style={styles.totalValue}>{formatK(total)}</Text>
               </View>
             </View>
           </View>
         </ScrollView>
 
         <View style={styles.footer}>
+          {isSwish && (
+            <View style={styles.footerSecureRow}>
+              <Ionicons name="shield-checkmark" size={14} color={TEAL} />
+              <Text style={styles.footerSecureText}>Powered by Swish Pay</Text>
+            </View>
+          )}
           <TouchableOpacity
-            style={styles.placeOrderButton}
+            style={[
+              styles.placeOrderButton,
+              isProcessing && styles.buttonDisabled,
+            ]}
             onPress={handlePlaceOrder}
-            disabled={
-              orderLoading || airtelLoading || mtnLoading || zamtelLoading || swishLoading
-            }
+            disabled={isProcessing}
           >
             <Text style={styles.placeOrderText}>
-              {swishLoading
-                ? "Processing Swish..."
-                : airtelLoading
-                  ? "Processing Airtel Money..."
-                  : mtnLoading
-                    ? "Processing MTN Mobile Money..."
-                    : zamtelLoading
-                      ? "Processing Zamtel Kwacha..."
-                      : orderLoading
-                        ? "Placing Order..."
-                        : "Place Order"}
+              {selectedPayment === "cod"
+                ? "Place Order"
+                : `Pay ${formatK(total)}`}
             </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Processing modal */}
+      <Modal
+        visible={processing !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {}}
+      >
+        <View style={styles.overlay}>
+          <View style={styles.processingCard}>
+            <ActivityIndicator size="large" color={BLUE} />
+            <Text style={styles.processingTitle}>
+              {processing?.step === "placing"
+                ? "Placing your order"
+                : processing?.step === "redirecting"
+                  ? "Opening secure checkout"
+                  : processing?.step === "initiating"
+                    ? "Requesting payment"
+                    : "Awaiting payment"}
+            </Text>
+            <Text style={styles.processingText}>{processing?.message}</Text>
+            <View style={styles.processingSteps}>
+              <View style={styles.stepItem}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={20}
+                  color={processing?.step !== "placing" ? TEAL : "#CBD5E1"}
+                />
+                <Text style={styles.stepLabel}>Placed</Text>
+              </View>
+              <View style={styles.stepLine} />
+              <View style={styles.stepItem}>
+                <Ionicons
+                  name={
+                    processing?.step === "awaiting"
+                      ? "time"
+                      : "checkmark-circle"
+                  }
+                  size={20}
+                  color={
+                    processing?.step === "awaiting"
+                      ? BLUE
+                      : processing?.step === "redirecting" ||
+                          processing?.step === "initiating"
+                        ? TEAL
+                        : "#CBD5E1"
+                  }
+                />
+                <Text style={styles.stepLabel}>Authorized</Text>
+              </View>
+              <View style={styles.stepLine} />
+              <View style={styles.stepItem}>
+                <Ionicons name="ellipse-outline" size={20} color="#CBD5E1" />
+                <Text style={styles.stepLabel}>Confirm</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Success / result modal */}
+      <Modal
+        visible={success !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSuccess(null)}
+      >
+        <View style={styles.overlay}>
+          <View style={styles.successCard}>
+            <View
+              style={[
+                styles.successIcon,
+                success?.title === "Payment Unsuccessful" ||
+                success?.title === "Payment Pending"
+                  ? styles.successIconWarn
+                  : null,
+              ]}
+            >
+              <Ionicons
+                name={
+                  success?.title === "Payment Unsuccessful"
+                    ? "close"
+                    : success?.title === "Payment Pending"
+                      ? "time"
+                      : "checkmark"
+                }
+                size={44}
+                color="#fff"
+              />
+            </View>
+            <Text style={styles.successTitle}>{success?.title}</Text>
+            <Text style={styles.successMessage}>{success?.message}</Text>
+            <TouchableOpacity
+              style={styles.successPrimary}
+              onPress={() => {
+                const id = success?.orderId;
+                setSuccess(null);
+                if (id) router.replace(`/order/${id}`);
+              }}
+            >
+              <Text style={styles.successPrimaryText}>View Order</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.successSecondary}
+              onPress={() => {
+                setSuccess(null);
+                router.replace("/orders");
+              }}
+            >
+              <Text style={styles.successSecondaryText}>Back to Orders</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1135,48 +796,122 @@ const styles = StyleSheet.create({
     height: 80,
     textAlignVertical: "top",
   },
-  paymentOption: {
+  swishCard: {
+    borderWidth: 1,
+    borderColor: "rgba(29,178,192,0.35)",
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    backgroundColor: "#fbfefe",
+  },
+  swishHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    padding: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#ddd",
-    marginBottom: 12,
+    marginBottom: 14,
   },
-  paymentOptionActive: {
-    borderColor: "#000",
-    backgroundColor: "#f8f8f8",
+  swishBrand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
-  paymentOptionDisabled: {
-    opacity: 0.7,
-    backgroundColor: "#fafafa",
+  swishLogo: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: TEAL,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  radioDisabled: {
-    borderColor: "#ddd",
+  swishTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#111827",
   },
-  textDisabled: {
-    color: "#999",
-  },
-  comingSoonText: {
-    color: "#999",
+  swishSubtitle: {
     fontSize: 12,
-    fontWeight: "600",
-    marginLeft: 8,
+    color: "#6B7280",
   },
-  paymentLeft: {
+  secureBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(11,119,176,0.1)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  secureBadgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: BLUE,
+  },
+  segment: {
+    flexDirection: "row",
+    backgroundColor: "#eef6f7",
+    borderRadius: 10,
+    padding: 4,
+    marginBottom: 16,
+  },
+  segmentButton: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  segmentButtonActive: {
+    backgroundColor: BLUE,
+  },
+  segmentLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: BLUE,
+  },
+  segmentLabelActive: {
+    color: "#fff",
+  },
+  swishBody: {
+    gap: 4,
+  },
+  bankInfo: {
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: "#f8f8f8",
+    padding: 12,
+    borderRadius: 8,
+  },
+  bankInfoText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#6B7280",
+    lineHeight: 18,
+  },
+  codRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#ddd",
+    backgroundColor: "#fff",
+  },
+  codRowActive: {
+    borderColor: "#000",
+    backgroundColor: "#f8f8f8",
   },
   paymentName: {
     fontSize: 14,
     fontWeight: "500",
     color: "#000",
   },
-  paymentNameDisabled: {
-    color: "#999",
+  paymentDetail: {
+    fontSize: 12,
+    color: "#6B7280",
+    marginTop: 2,
   },
   radio: {
     width: 20,
@@ -1195,26 +930,6 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     backgroundColor: "#000",
-  },
-  paymentForm: {
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: "#eee",
-  },
-  bankInfo: {
-    flexDirection: "row",
-    gap: 8,
-    backgroundColor: "#f8f8f8",
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 8,
-  },
-  bankInfoText: {
-    flex: 1,
-    fontSize: 12,
-    color: "#666",
-    lineHeight: 18,
   },
   promoContainer: {
     flexDirection: "row",
@@ -1245,20 +960,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  summaryLabel: {
-    fontSize: 14,
-    color: "#666",
-  },
-  summaryValue: {
-    fontSize: 14,
-    color: "#000",
-    fontWeight: "500",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: "#eee",
-    marginVertical: 12,
-  },
   totalLabel: {
     fontSize: 16,
     fontWeight: "bold",
@@ -1275,6 +976,18 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#eee",
   },
+  footerSecureRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginBottom: 10,
+  },
+  footerSecureText: {
+    fontSize: 12,
+    color: "#6B7280",
+    fontWeight: "600",
+  },
   placeOrderButton: {
     backgroundColor: "#000",
     padding: 16,
@@ -1288,5 +1001,109 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.6,
+  },
+  overlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 32,
+  },
+  processingCard: {
+    width: "100%",
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 28,
+    alignItems: "center",
+  },
+  processingTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#111827",
+    marginTop: 16,
+  },
+  processingText: {
+    fontSize: 13,
+    color: "#6B7280",
+    textAlign: "center",
+    marginTop: 6,
+    lineHeight: 19,
+  },
+  processingSteps: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 20,
+    width: "100%",
+  },
+  stepItem: {
+    alignItems: "center",
+    gap: 4,
+  },
+  stepLabel: {
+    fontSize: 10,
+    color: "#6B7280",
+  },
+  stepLine: {
+    flex: 1,
+    height: 2,
+    backgroundColor: "#E2E8F0",
+    marginHorizontal: 4,
+    marginBottom: 16,
+  },
+  successCard: {
+    width: "100%",
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 28,
+    alignItems: "center",
+  },
+  successIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: TEAL,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  successIconWarn: {
+    backgroundColor: "#F59E0B",
+  },
+  successTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#111827",
+    marginTop: 16,
+  },
+  successMessage: {
+    fontSize: 13,
+    color: "#6B7280",
+    textAlign: "center",
+    marginTop: 8,
+    lineHeight: 19,
+    marginBottom: 20,
+  },
+  successPrimary: {
+    width: "100%",
+    backgroundColor: "#000",
+    padding: 14,
+    borderRadius: 8,
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  successPrimaryText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  successSecondary: {
+    width: "100%",
+    padding: 14,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  successSecondaryText: {
+    color: "#6B7280",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });
