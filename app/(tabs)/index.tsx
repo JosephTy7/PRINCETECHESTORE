@@ -186,6 +186,33 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* Perks strip */}
+        <View style={styles.perksStrip}>
+          <View style={styles.perkItem}>
+            <Ionicons name="flash-outline" size={20} color="rgb(11, 119, 176)" />
+            <View>
+              <Text style={styles.perkTitle}>Fast Delivery</Text>
+              <Text style={styles.perkSub}>Nationwide</Text>
+            </View>
+          </View>
+          <View style={styles.perkDivider} />
+          <View style={styles.perkItem}>
+            <Ionicons name="shield-checkmark-outline" size={20} color="rgb(29, 178, 192)" />
+            <View>
+              <Text style={styles.perkTitle}>Secure Payments</Text>
+              <Text style={styles.perkSub}>Swish & Visa</Text>
+            </View>
+          </View>
+          <View style={styles.perkDivider} />
+          <View style={styles.perkItem}>
+            <Ionicons name="headset-outline" size={20} color="rgb(11, 119, 176)" />
+            <View>
+              <Text style={styles.perkTitle}>24/7 Support</Text>
+              <Text style={styles.perkSub}>Always online</Text>
+            </View>
+          </View>
+        </View>
+
         {/* Products */}
         {showFiltered ? (
           <View style={styles.section}>
@@ -227,36 +254,20 @@ export default function HomeScreen() {
                 activeOpacity={0.85}
               >
                 <Image
-                  source={require("../../assets/images/logo.png")}
-                  style={[styles.buildBtnBg, { left: -30 }]}
-                  contentFit="contain"
-                  tintColor="rgb(11, 119, 176)"
-                />
-                <Image
-                  source={require("../../assets/images/logo.png")}
-                  style={[styles.buildBtnBg, { right: -30 }]}
-                  contentFit="contain"
-                  tintColor="rgb(11, 119, 176)"
-                />
-                <View style={styles.buildBtnInner}>
-                  <Image
-                    source={require("../../assets/images/gaming.png")}
-                    style={styles.buildBtnIcon}
-                    contentFit="contain"
-                  />
-                  <Text style={styles.buildBtnTitle}>Build a PC</Text>
-                </View>
-                <Ionicons
-                  name="chevron-forward"
-                  size={16}
-                  color="#9CA3AF"
+                  source={require("../../assets/images/Build-pc.png")}
+                  style={styles.buildBtnImg}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
                 />
               </TouchableOpacity>
 
               {viewHistory.length > 0 && (
                 <View style={styles.section}>
                   <View style={styles.sectionHdr}>
-                    <Text style={styles.sectionTitle}>Recently Viewed</Text>
+                    <View style={styles.sectionTitleWrap}>
+                      <View style={[styles.sectionAccent, { backgroundColor: "rgb(11, 119, 176)" }]} />
+                      <Text style={styles.sectionTitle}>Recently Viewed</Text>
+                    </View>
                     <TouchableOpacity
                       onPress={() => dispatch(clearViewHistory())}
                     >
@@ -311,13 +322,19 @@ export default function HomeScreen() {
                 allCategories
                   .filter((c) => c !== "All")
                   .slice(0, 3)
-                  .map((cat) => {
+                  .map((cat, i) => {
                     const prods = products.filter((p) => p.category === cat);
                     if (prods.length === 0) return null;
+                    const accentColor =
+                      i % 2 === 0 ? "rgb(29, 178, 192)" : "rgb(11, 119, 176)";
                     return (
                       <View key={cat} style={styles.catSection}>
+                        {i > 0 && <View style={styles.catDivider} />}
                         <View style={styles.sectionHdr}>
-                          <Text style={styles.sectionTitle}>{cat}</Text>
+                          <View style={styles.sectionTitleWrap}>
+                            <View style={[styles.sectionAccent, { backgroundColor: accentColor }]} />
+                            <Text style={styles.sectionTitle}>{cat}</Text>
+                          </View>
                           <TouchableOpacity
                             onPress={() =>
                               router.push(
@@ -393,41 +410,39 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 13, color: "#DC2626", flex: 1 },
   retryText: { fontSize: 13, fontWeight: "700", color: "rgb(11, 119, 176)" },
 
-  /* Build PC CTA */
-  buildBtn: {
-    position: "relative",
+  /* Perks strip */
+  perksStrip: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginHorizontal: H_MARGIN,
     marginBottom: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    backgroundColor: "#F5FAFB",
+    borderRadius: 12,
   },
-  buildBtnBg: {
-    position: "absolute",
-    width: 80,
-    height: 80,
-    opacity: 0.05,
-  },
-  buildBtnInner: {
+  perkItem: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    justifyContent: "center",
+    gap: 8,
   },
-  buildBtnIcon: {
-    width: 24,
-    height: 24,
+  perkTitle: { fontSize: 11, fontWeight: "700", color: "#111827" },
+  perkSub: { fontSize: 10, color: "#6B7280", marginTop: 1 },
+  perkDivider: { width: 1, height: 28, backgroundColor: "#E2E8F0" },
+
+  /* Build PC CTA */
+  buildBtn: {
+    position: "relative",
+    marginBottom: 20,
+    borderRadius: 0,
+    overflow: "hidden",
   },
-  buildBtnTitle: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#111827",
-    letterSpacing: -0.3,
-    textTransform: "uppercase",
+  buildBtnImg: {
+    width: "100%",
+    aspectRatio: 612 / 408,
   },
 
   /* Section common */
@@ -437,6 +452,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 10,
+  },
+  sectionTitleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  sectionAccent: {
+    width: 4,
+    height: 18,
+    borderRadius: 2,
   },
   sectionTitle: { fontSize: 18, fontWeight: "700", color: "#111827" },
   countLabel: { fontSize: 13, color: "#9CA3AF" },
@@ -469,6 +494,12 @@ const styles = StyleSheet.create({
 
   /* Category sections */
   catSection: { marginBottom: 24 },
+  catDivider: {
+    height: 1,
+    backgroundColor: "#EEF2F6",
+    marginHorizontal: H_MARGIN,
+    marginBottom: 24,
+  },
   carouselScroll: { paddingHorizontal: 12, gap: 10 },
   carouselCard: { width: CARD_WIDTH },
 });
